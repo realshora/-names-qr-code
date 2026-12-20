@@ -1,0 +1,18 @@
+{
+  "id": "twh-labels-v1",
+  "name": "لزقات العمال — التوحيد إيجيبت",
+  "short_name": "لزقات العمال",
+  "description": "طباعة لزقات QR أو باركود خطي لكل عامل، وسكانها بكاميرا الموبايل لمعرفة الاسم والقسم",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EFE4D1",
+  "theme_color": "#EFE4D1",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

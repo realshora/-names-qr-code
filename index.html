@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لزقات العمال — التوحيد إيجيبت</title>
+<meta name="theme-color" content="#EFE4D1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="pill">
+      <span class="pill-fill"></span>
+      <span class="pill-brand"><img src="assets/logo-emblem.png" alt="التوحيد إيجيبت"></span>
+      <span class="pill-title">لزقات العمال</span>
+      <span class="pill-dot"></span>
+    </div>
+  </header>
+
+  <main class="screens">
+    <!-- ============ اللزقات ============ -->
+    <section class="screen is-active" id="scHome">
+      <div class="card">
+        <div class="card-head"><h2>اختار العامل</h2><span class="muted" id="workerCount"></span></div>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>شكل اللزقة</h2>
+          <div class="seg" id="segFmt">
+            <button data-fmt="qr" class="is-on">QR</button>
+            <button data-fmt="c128">باركود خطي</button>
+          </div>
+        </div>
+        <div class="big-label" id="bigLabel"></div>
+        <p class="hint" id="fmtHint"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>ورقة A4 — 20 لزقة</h2><button class="link" id="btnSheet">إخفاء</button></div>
+        <div class="sheet-scroll" id="sheetScroll"><div class="sheet-holder" id="sheetHolder"></div></div>
+      </div>
+
+      <button class="primary big" id="btnPrint">طباعة الورقة</button>
+      <p class="hint center">في نافذة الطباعة: المقاس A4، الهوامش «بدون»، والمقياس 100%.</p>
+    </section>
+
+    <!-- ============ الطباعة ============ -->
+    <section class="screen" id="scPrint">
+      <div class="card">
+        <div class="card-head"><h2>الطباعة</h2><span class="muted" id="pagesTotal"></span></div>
+        <p class="hint">حدّد لكل عامل كام صفحة عايز تطبعها، وكل صفحة فيها 20 لزقة. الشكل الحالي: <b id="printFmtLabel">QR</b>.</p>
+        <div class="prows" id="printRows"></div>
+        <div class="row gap">
+          <button class="ghost" id="btnPagesOne">صفحة لكل عامل</button>
+          <button class="ghost" id="btnPagesZero">صفر الكل</button>
+        </div>
+      </div>
+
+      <button class="primary big" id="btnPdf">تحميل PDF</button>
+      <button class="ghost big" id="btnShare">إرسال على واتساب</button>
+      <button class="ghost big" id="btnBrowserPrint">طباعة من المتصفح</button>
+      <p class="hint center">الـPDF مقاس A4 حقيقي وبيتحمّل على الموبايل، تفتحه على الكمبيوتر وتطبعه زي ما هو.</p>
+    </section>
+
+    <!-- ============ السكان ============ -->
+    <section class="screen" id="scScan">
+      <div class="card">
+        <div class="card-head"><h2>سكان اللزقة</h2><button class="link" id="btnScan">ابدأ السكان</button></div>
+        <div class="scanner" id="scannerBox">
+          <video id="video" playsinline muted></video>
+          <div class="scan-frame"></div>
+          <div class="scan-idle" id="scanIdle">وجّه الكاميرا على اللزقة</div>
+        </div>
+        <p class="hint" id="scanMsg">بيسكان QR والباركود الخطي، ويطلّع اسم العامل على طول.</p>
+      </div>
+
+      <div class="card result-card" id="resultCard" hidden></div>
+
+      <div class="card">
+        <div class="card-head"><h2>آخر السكانات</h2><button class="link" id="btnClearHist">مسح</button></div>
+        <div class="hist" id="histList"></div>
+      </div>
+    </section>
+
+    <!-- ============ الإعدادات ============ -->
+    <section class="screen" id="scSettings">
+      <div class="card">
+        <div class="card-head"><h2>أسماء العمال</h2><span class="muted" id="settingsCount"></span></div>
+        <p class="hint">كل عامل له كود قصير زي <b>W-001</b>، والكود ده هو اللي بيتطبع في الباركود الخطي.</p>
+        <div class="workers" id="workerList"></div>
+        <div class="addrow">
+          <input id="newName" placeholder="اسم العامل الجديد" autocomplete="off">
+          <button class="primary" id="btnAdd">إضافة</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>خيارات</h2></div>
+        <label class="switch"><input type="checkbox" id="optShowName"><span>اطبع الاسم تحت الباركود كمان</span></label>
+        <div class="row gap">
+          <button class="ghost" id="btnBackup">حفظ نسخة احتياطية</button>
+          <button class="ghost" id="btnRestore">استرجاع نسخة</button>
+          <input type="file" id="fileRestore" accept="application/json,.json" hidden>
+        </div>
+        <p class="hint">البيانات (الأسماء والأكواد والصور) محفوظة في متصفح الموبايل بس، فخد نسخة كل فترة.</p>
+      </div>
+    </section>
+
+    <!-- ============ الأكواد ============ -->
+    <section class="screen" id="scCodes">
+      <div class="card">
+        <div class="card-head"><h2>قائمة الأكواد</h2></div>
+        <p class="hint">لو حد سكان باركود خطي وطلع كود زي W-001، دي القائمة اللي تعرف منها اسم العامل.</p>
+        <table class="codes"><thead><tr><th>الكود</th><th>العامل</th></tr></thead><tbody id="codeBody"></tbody></table>
+        <button class="ghost" id="btnPrintCodes">طباعة القائمة</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab is-on" data-screen="scHome"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M7 10h5M7 14h8"/></svg></span>اللزقات</button>
+    <button class="tab" data-screen="scPrint"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6.5 9V4.5h11V9"/><rect x="3" y="9" width="18" height="7" rx="2.4"/><path d="M7 16h10v3.5H7z"/></svg></span>طباعة</button>
+    <button class="tab" data-screen="scScan"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M20 8V6a2 2 0 0 0-2-2h-2M4 16v2a2 2 0 0 0 2 2h2M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M4 12h16"/></svg></span>سكان</button>
+    <button class="tab" data-screen="scSettings"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h4M12 16h8"/><circle cx="15" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg></span>الإعدادات</button>
+    <button class="tab" data-screen="scCodes"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h10"/></svg></span>الأكواد</button>
+  </nav>
+</div>
+
+<div class="print-area" id="printArea"></div>
+
+<script src="lib/qrcode.js"></script>
+<script src="lib/code128.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
