@@ -22,6 +22,7 @@ body{
     linear-gradient(180deg,rgba(24,15,10,.10) 0%,rgba(20,13,9,.55) 45%,rgba(16,10,7,.86) 100%),
     #2A1C14 url(assets/bg.jpg) center top / cover no-repeat;
   background-attachment:scroll,fixed,fixed,fixed;
+  background-repeat:no-repeat;
   min-height:100vh; padding-bottom:112px; -webkit-text-size-adjust:100%;
 }
 h1,h2{margin:0;font-weight:800}
@@ -165,7 +166,11 @@ h1,h2{margin:0;font-weight:800}
 .addrow input{flex:1;font:inherit;font-size:14px;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.13);background:rgba(0,0,0,.26);color:var(--cream);min-width:0}
 .addrow input::placeholder{color:var(--dim)}
 .switch{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:6px 0;cursor:pointer;color:var(--cream)}
-.switch input{width:19px;height:19px;accent-color:var(--accent)}
+.switch input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:0 0 auto;border-radius:7px;
+  border:1px solid var(--glass-line);background:rgba(255,255,255,.09);position:relative;transition:.15s;cursor:pointer}
+.switch input:checked{background:linear-gradient(180deg,#F3C08E,var(--accent));border-color:rgba(255,255,255,.45)}
+.switch input:checked::after{content:'';position:absolute;inset:0;
+  background:no-repeat center/13px 13px url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2320140E' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12.5l5 5L20 6.5'/></svg>")}
 
 /* ---------- print rows ---------- */
 .prows{display:flex;flex-direction:column;gap:9px;margin:12px 0}
