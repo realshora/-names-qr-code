@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>لزقات العمال — التوحيد إيجيبت</title>
-<meta name="theme-color" content="#EFE4D1">
+<meta name="theme-color" content="#1A110C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="لزقات العمال">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -108,6 +112,9 @@
           <input type="file" id="fileRestore" accept="application/json,.json" hidden>
         </div>
         <p class="hint">البيانات (الأسماء والأكواد والصور) محفوظة في متصفح الموبايل بس، فخد نسخة كل فترة.</p>
+        <div class="row gap" id="installRow" hidden style="margin-top:12px">
+          <button class="ghost" id="btnInstall">تثبيت التطبيق على الشاشة</button>
+        </div>
       </div>
     </section>
 
@@ -137,5 +144,31 @@
 <script src="lib/code128.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+(function () {
+  var deferred = null;
+  var row = document.getElementById('installRow');
+  var btn = document.getElementById('btnInstall');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    if (row) row.hidden = false;
+  });
+  if (btn) btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; if (row) row.hidden = true; });
+  });
+  window.addEventListener('appinstalled', function () {
+    deferred = null;
+    if (row) row.hidden = true;
+  });
+})();
+</script>
 </body>
 </html>
