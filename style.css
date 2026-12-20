@@ -119,7 +119,21 @@ h1,h2{margin:0;font-weight:800}
   width:210mm;height:297mm;background:#fff;position:relative;padding:9mm 8mm;
   display:grid;grid-template-columns:repeat(4,46.25mm);grid-template-rows:repeat(5,53.4mm);gap:3mm;
 }
-.sheet .label{padding:1mm .5mm}
+.sheet .label{gap:var(--lgap,1.6mm);padding:var(--lpad,1mm .5mm)}
+.sheet .label .lg{height:var(--logo,11mm)}
+.sheet .label .qr{width:var(--qr,29mm);height:var(--qr,29mm)}
+.sheet .label .bars{width:var(--barsw,36mm);height:var(--barsh,10mm)}
+.sheet .label .code{font-size:var(--codefs,2.9mm)}
+.sheet .label .nm{font-size:var(--nmfs,2.9mm)}
+.step b{min-width:34px;text-align:center;font-weight:800;font-size:15px;color:var(--cream)}
+.step button:disabled{opacity:.32;cursor:default}
+.grid-ctl{display:flex;gap:10px;margin:12px 0 2px}
+.gc{flex:1 1 0;min-width:0;background:rgba(255,255,255,.06);border:var(--hair);border-radius:16px;
+  padding:9px 9px 10px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.gc .step{width:100%;justify-content:space-between;padding:2px}
+.gc .step button{width:28px;height:28px;border-radius:9px}
+.gc .step b{min-width:22px;font-size:14px}
+.gc-lbl{font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.3px}
 .cut{position:absolute;background:rgba(0,0,0,.22)}
 .cut.v{width:.2mm;top:0;height:100%}
 .cut.h{height:.2mm;left:0;width:100%}

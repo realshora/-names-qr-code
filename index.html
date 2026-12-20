@@ -45,7 +45,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>ورقة A4 — 20 لزقة</h2><button class="link" id="btnSheet">إخفاء</button></div>
+        <div class="card-head"><h2 id="sheetTitle">ورقة A4 — 20 لزقة</h2><button class="link" id="btnSheet">إخفاء</button></div>
         <div class="sheet-scroll" id="sheetScroll"><div class="sheet-holder" id="sheetHolder"></div></div>
       </div>
 
@@ -57,7 +57,18 @@
     <section class="screen" id="scPrint">
       <div class="card">
         <div class="card-head"><h2>الطباعة</h2><span class="muted" id="pagesTotal"></span></div>
-        <p class="hint">حدّد لكل عامل كام صفحة عايز تطبعها، وكل صفحة فيها 20 لزقة. الشكل الحالي: <b id="printFmtLabel">QR</b>.</p>
+        <p class="hint">حدّد لكل عامل كام صفحة عايز تطبعها، وكل صفحة فيها <b id="printGridNote">20</b> لزقة. الشكل الحالي: <b id="printFmtLabel">QR</b>.</p>
+        <div class="grid-ctl">
+          <div class="gc">
+            <span class="gc-lbl">الأعمدة</span>
+            <div class="step"><button id="btnColMinus" aria-label="أقل">&minus;</button><b id="colVal">4</b><button id="btnColPlus" aria-label="أكتر">+</button></div>
+          </div>
+          <div class="gc">
+            <span class="gc-lbl">الصفوف</span>
+            <div class="step"><button id="btnRowMinus" aria-label="أقل">&minus;</button><b id="rowVal">5</b><button id="btnRowPlus" aria-label="أكتر">+</button></div>
+          </div>
+        </div>
+        <p class="hint" id="gridHint">4 × 5 = 20 لزقة في الصفحة</p>
         <div class="prows" id="printRows"></div>
         <div class="row gap">
           <button class="ghost" id="btnPagesOne">صفحة لكل عامل</button>

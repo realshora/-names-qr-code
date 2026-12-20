@@ -4,7 +4,35 @@
 
   var LS = 'twh_labels_v1';
   var DEMO = /[?&]demo=1/.test(location.search);
-  var LABELS_PER_SHEET = 20;
+
+  /* ورقة A4 ومقاساتها بالمليمتر */
+  var A4W = 210, A4H = 297, GAP = 3, MX = 8, MY = 9, PXMM = 11.811;
+  var REF_W = 46.25, REF_H = 53.4;          /* مقاس اللزقة في شبكة 4×5 */
+  var COLS_MIN = 2, COLS_MAX = 6, ROWS_MIN = 2, ROWS_MAX = 8;
+  function clampInt(v, min, max, dflt) {
+    v = parseInt(v, 10);
+    if (isNaN(v)) return dflt;
+    return Math.max(min, Math.min(max, v));
+  }
+  /* مقاس اللزقة والفجوة والخطوط بتتحسب من الشبكة المختارة عشان الورقة تتملي بالظبط */
+  function layout() {
+    var cols = S.cols, rows = S.rows;
+    var lw = (A4W - 2 * MX - (cols - 1) * GAP) / cols;
+    var lh = (A4H - 2 * MY - (rows - 1) * GAP) / rows;
+    var f = Math.min(lw / REF_W, lh / REF_H);
+    return {
+      cols: cols, rows: rows, lw: lw, lh: lh, f: f, per: cols * rows,
+      qr: Math.min(29 * f, lw - 2.4, lh - 2.4),
+      barsW: Math.min(36 * f, lw - 1.6),
+      barsH: Math.min(10 * f, lh / 3),
+      logo: Math.min(14.82 * f, lw - 3, lh / 4),
+      logoH: Math.min(11 * f, lw * 0.9),
+      codeFs: Math.max(1.9, 3.2 * f),
+      nameFs: Math.max(1.9, 3.8 * f),
+      gap: 1.6 * f,
+      padY: 0.9 * f, padX: 0.5 * f
+    };
+  }
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -29,7 +57,7 @@
   }
 
   function blankState() {
-    return { workers: [], selected: null, fmt: 'qr', showName: false, hist: [], pages: {} };
+    return { workers: [], selected: null, fmt: 'qr', showName: false, hist: [], pages: {}, cols: 4, rows: 5 };
   }
 
   function load() {
@@ -54,6 +82,8 @@
     st.fmt = st.fmt === 'c128' ? 'c128' : 'qr';
     st.pages = (st.pages && typeof st.pages === 'object') ? st.pages : {};
     st.showName = !!st.showName;
+    st.cols = clampInt(st.cols, COLS_MIN, COLS_MAX, 4);
+    st.rows = clampInt(st.rows, ROWS_MIN, ROWS_MAX, 5);
     st.hist = Array.isArray(st.hist) ? st.hist.slice(0, 12) : [];
     if (!st.selected || !st.workers.some(function (w) { return w.id === st.selected; })) {
       st.selected = st.workers.length ? st.workers[0].id : null;
@@ -67,7 +97,8 @@
     if (DEMO) return;
     try {
       localStorage.setItem(LS, JSON.stringify({
-        workers: S.workers, selected: S.selected, fmt: S.fmt, showName: S.showName, hist: S.hist, pages: S.pages
+        workers: S.workers, selected: S.selected, fmt: S.fmt, showName: S.showName, hist: S.hist, pages: S.pages,
+        cols: S.cols, rows: S.rows
       }));
     } catch (e) {
       alert('المساحة في المتصفح امتلت — قلّل عدد الصور أو خد نسخة احتياطية.');
@@ -127,14 +158,23 @@
   }
 
   function sheetHTML(w) {
-    var html = '<div class="sheet">';
-    for (var i = 0; i < LABELS_PER_SHEET; i++) html += labelHTML(w, S.fmt, S.showName);
-    for (var c = 1; c < COLS; c++) {
-      var x = MX + c * LABEL_W + (c - 1) * GAP + GAP / 2;
+    var L = layout();
+    var style = 'width:' + A4W + 'mm;height:' + A4H + 'mm;padding:' + MY + 'mm ' + MX + 'mm;' +
+      'grid-template-columns:repeat(' + L.cols + ',' + L.lw.toFixed(3) + 'mm);' +
+      'grid-template-rows:repeat(' + L.rows + ',' + L.lh.toFixed(3) + 'mm);' +
+      'gap:' + GAP + 'mm;' +
+      '--qr:' + L.qr.toFixed(2) + 'mm;--logo:' + L.logoH.toFixed(2) + 'mm;' +
+      '--barsw:' + L.barsW.toFixed(2) + 'mm;--barsh:' + L.barsH.toFixed(2) + 'mm;' +
+      '--codefs:' + L.codeFs.toFixed(2) + 'mm;--nmfs:' + L.nameFs.toFixed(2) + 'mm;' +
+      '--lgap:' + L.gap.toFixed(2) + 'mm;--lpad:' + L.padY.toFixed(2) + 'mm ' + L.padX.toFixed(2) + 'mm';
+    var html = '<div class="sheet" style="' + style + '">';
+    for (var i = 0; i < L.per; i++) html += labelHTML(w, S.fmt, S.showName);
+    for (var c = 1; c < L.cols; c++) {
+      var x = MX + c * L.lw + (c - 1) * GAP + GAP / 2;
       html += '<i class="cut v" style="left:' + x.toFixed(2) + 'mm"></i>';
     }
-    for (var r = 1; r < ROWS; r++) {
-      var y = MY + r * LABEL_H + (r - 1) * GAP + GAP / 2;
+    for (var r = 1; r < L.rows; r++) {
+      var y = MY + r * L.lh + (r - 1) * GAP + GAP / 2;
       html += '<i class="cut h" style="top:' + y.toFixed(2) + 'mm"></i>';
     }
     return html + '</div>';
@@ -221,13 +261,11 @@
 
   function renderAll() {
     renderChips(); renderSeg(); renderBig(); renderSheet();
-    renderWorkers(); renderCodes(); renderHist(); renderPages();
+    renderWorkers(); renderCodes(); renderHist(); renderPages(); renderGrid();
     $('optShowName').checked = S.showName;
   }
 
   /* ---------- print & pdf ---------- */
-  var LABEL_W = 46.25, LABEL_H = 53.4, GAP = 3, MX = 8, MY = 9, PXMM = 11.811, COLS = 4, ROWS = 5;
-
   function pageCount(id) { return Math.max(0, Math.min(50, parseInt(S.pages[id], 10) || 0)); }
 
   function setPageCount(id, n) {
@@ -266,6 +304,30 @@
     $('pagesTotal').textContent = t ? t + ' صفحة' : 'مفيش صفحات';
   }
 
+  function renderGrid() {
+    var L = layout();
+    $('colVal').textContent = L.cols;
+    $('rowVal').textContent = L.rows;
+    $('gridHint').textContent = L.cols + ' × ' + L.rows + ' = ' + L.per + ' لزقة في الصفحة — مقاس اللزقة ' +
+      L.lw.toFixed(1) + ' × ' + L.lh.toFixed(1) + ' مم';
+    $('sheetTitle').textContent = 'ورقة A4 — ' + L.per + ' لزقة';
+    var note = $('printGridNote');
+    if (note) note.textContent = L.per;
+    $('btnColMinus').disabled = L.cols <= COLS_MIN;
+    $('btnColPlus').disabled = L.cols >= COLS_MAX;
+    $('btnRowMinus').disabled = L.rows <= ROWS_MIN;
+    $('btnRowPlus').disabled = L.rows >= ROWS_MAX;
+  }
+
+  function setGrid(cols, rows) {
+    S.cols = clampInt(cols, COLS_MIN, COLS_MAX, S.cols);
+    S.rows = clampInt(rows, ROWS_MIN, ROWS_MAX, S.rows);
+    save();
+    renderGrid();
+    renderSheet();
+    renderPages();
+  }
+
   function fillPrintSheets(list) {
     var html = '';
     list.forEach(function (j) {
@@ -301,25 +363,27 @@
   }
 
   function labelCanvas(w, logo) {
+    var L = layout();
     var c = document.createElement('canvas');
-    c.width = Math.round(LABEL_W * PXMM);
-    c.height = Math.round(LABEL_H * PXMM);
+    c.width = Math.max(80, Math.round(L.lw * PXMM));
+    c.height = Math.max(80, Math.round(L.lh * PXMM));
     var ctx = c.getContext('2d');
     ctx.setTransform(PXMM, 0, 0, PXMM, 0, 0);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, LABEL_W, LABEL_H);
-    var cx = LABEL_W / 2;
+    ctx.fillRect(0, 0, L.lw, L.lh);
+    var cx = L.lw / 2;
     var blocks;
-    if (S.fmt === 'qr') blocks = [['logo', 14.82], ['gap', 1.6], ['qr', 29]];
-    else blocks = [['logo', 14.82], ['gap', 1.6], ['bars', 10], ['gap', 1.2], ['code', 3.4]];
-    if (S.showName) blocks.push(['gap', 1.2], ['name', 4.2]);
-    var total = blocks.reduce(function (a, b) { return a + b[1]; }, 0);
-    var y = Math.max(0.6, (LABEL_H - total) / 2);
+    if (S.fmt === 'qr') blocks = [['logo', L.logo], ['gap', L.gap], ['qr', L.qr]];
+    else blocks = [['logo', L.logo], ['gap', L.gap], ['bars', L.barsH], ['gap', L.gap * 0.8], ['code', L.codeFs * 1.2]];
+    if (S.showName) blocks.push(['gap', L.gap * 0.8], ['name', L.nameFs * 1.25]);
+    var total = blocks.reduce(function (acc, b) { return acc + b[1]; }, 0);
+    var y = Math.max(0.4, (L.lh - total) / 2);
     blocks.forEach(function (b) {
       var kind = b[0], h = b[1];
       if (kind === 'logo') {
         if (logo) {
-          var lw = 20, lh = lw * logo.height / logo.width;
+          var lw = Math.min(L.lw - 1.6, L.logo * logo.width / logo.height);
+          var lh = lw * logo.height / logo.width;
           if (lh > h) { lh = h; lw = lh * logo.width / logo.height; }
           ctx.drawImage(logo, cx - lw / 2, y + (h - lh) / 2, lw, lh);
         }
@@ -337,14 +401,14 @@
         }
       } else if (kind === 'bars') {
         var bits = Code128.bits(w.code || 'W-000');
-        var bw = 36 / bits.length, bx = cx - 18;
+        var bw = L.barsW / bits.length, bx = cx - L.barsW / 2;
         ctx.fillStyle = '#000';
         for (var i = 0; i < bits.length; i++) {
           if (bits[i] === '1') ctx.fillRect(bx + i * bw, y, bw + 0.02, h);
         }
       } else if (kind === 'code') {
         ctx.fillStyle = '#111';
-        ctx.font = '700 3.2px Tajawal, sans-serif';
+        ctx.font = '700 ' + L.codeFs.toFixed(2) + 'px Tajawal, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(w.code || '', cx, y + h / 2);
@@ -352,15 +416,13 @@
         ctx.fillStyle = '#111';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        var maxW = LABEL_W - 3, size = 3.8, txt = w.name || '';
-        ctx.font = '700 ' + size + 'px Tajawal, sans-serif';
-        while (ctx.measureText(txt).width > maxW && size > 2.1) {
-          size -= 0.15;
+        var maxW = L.lw - 2, size = L.nameFs, txt = w.name || '';
+        ctx.font = '700 ' + size.toFixed(2) + 'px Tajawal, sans-serif';
+        while (ctx.measureText(txt).width > maxW && size > 1.7) {
+          size -= 0.1;
           ctx.font = '700 ' + size.toFixed(2) + 'px Tajawal, sans-serif';
         }
-        while (ctx.measureText(txt).width > maxW && txt.length > 2) {
-          txt = txt.slice(0, -1);
-        }
+        while (ctx.measureText(txt).width > maxW && txt.length > 2) txt = txt.slice(0, -1);
         ctx.fillText(txt, cx, y + h / 2);
       }
       y += h;
@@ -369,22 +431,23 @@
   }
 
   function drawPage(doc, w, data) {
-    for (var r = 0; r < ROWS; r++) {
-      for (var c = 0; c < COLS; c++) {
-        var x = MX + c * (LABEL_W + GAP), y = MY + r * (LABEL_H + GAP);
-        doc.addImage(data, 'PNG', x, y, LABEL_W, LABEL_H, 'lab-' + w.id, 'FAST');
+    var L = layout();
+    for (var r = 0; r < L.rows; r++) {
+      for (var c = 0; c < L.cols; c++) {
+        var x = MX + c * (L.lw + GAP), y = MY + r * (L.lh + GAP);
+        doc.addImage(data, 'PNG', x, y, L.lw, L.lh, 'lab-' + w.id, 'FAST');
       }
     }
     doc.setDrawColor(200);
     doc.setLineWidth(0.15);
     doc.setLineDashPattern([1, 1], 0);
-    for (var k = 1; k < COLS; k++) {
-      var gx = MX + k * LABEL_W + (k - 1) * GAP + GAP / 2;
-      doc.line(gx, 0, gx, 297);
+    for (var k = 1; k < L.cols; k++) {
+      var gx = MX + k * L.lw + (k - 1) * GAP + GAP / 2;
+      doc.line(gx, 0, gx, A4H);
     }
-    for (var m = 1; m < ROWS; m++) {
-      var gy = MY + m * LABEL_H + (m - 1) * GAP + GAP / 2;
-      doc.line(0, gy, 210, gy);
+    for (var m = 1; m < L.rows; m++) {
+      var gy = MY + m * L.lh + (m - 1) * GAP + GAP / 2;
+      doc.line(0, gy, A4W, gy);
     }
     doc.setLineDashPattern([], 0);
   }
@@ -682,6 +745,11 @@
   });
   $('btnPrintCodes').addEventListener('click', printCodes);
 
+  $('btnColMinus').addEventListener('click', function () { setGrid(S.cols - 1, S.rows); });
+  $('btnColPlus').addEventListener('click', function () { setGrid(S.cols + 1, S.rows); });
+  $('btnRowMinus').addEventListener('click', function () { setGrid(S.cols, S.rows - 1); });
+  $('btnRowPlus').addEventListener('click', function () { setGrid(S.cols, S.rows + 1); });
+
   $('btnScan').addEventListener('click', function () {
     if (stream) stopScan(); else startScan();
   });
@@ -780,6 +848,8 @@
     window.__demoPrint = function (list) { fillPrintSheets(list || jobs()); };
     window.__demoJobs = function () { return jobs(); };
     window.__demoPages = function (obj) { S.pages = obj; save(); renderPages(); };
+    window.__demoGrid = function (c, r) { setGrid(c, r); };
+    window.__demoLayout = layout;
   }
 
   loadLogo();
