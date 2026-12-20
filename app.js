@@ -1,4 +1,4 @@
-/* لزقات العمال — التوحيد إيجيبت */
+/* QR CODE العمال — التوحيد إيجيبت */
 (function () {
   'use strict';
 
@@ -421,7 +421,7 @@
       var blob = doc.output('blob');
       var file = new File([blob], name, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'لزقات العمال', text: name }).catch(function (e) {
+        navigator.share({ files: [file], title: 'QR CODE العمال', text: name }).catch(function (e) {
           if (!e || e.name !== 'AbortError') doc.save(name);
         });
         return;

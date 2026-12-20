@@ -1,5 +1,5 @@
-/* لزقات العمال — التوحيد إيجيبت : service worker */
-const CACHE = 'twh-lazqat-v1';
+/* QR CODE العمال — التوحيد إيجيبت : service worker */
+const CACHE = 'twh-qrcode-v2';
 const SHELL = [
   './',
   './index.html',
