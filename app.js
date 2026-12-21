@@ -330,43 +330,6 @@
     $('settingsCount').textContent = $('workerCount').textContent;
   }
 
-  function renderBig() {
-    var w = selectedWorker(), box = $('bigLabel');
-    if (!w) { box.innerHTML = '<div class="empty">اختار عامل الأول</div>'; return; }
-    box.innerHTML = labelHTML(w);
-    var mm = fmtMode();
-    $('fmtHint').textContent = mm === 'both'
-      ? 'اللزقة فيها QR (اسم العامل) + باركود خطي (الكود ' + w.code + ') — تنفع للموبايل وقارئ الباركود.'
-      : mm === 'c128'
-        ? 'باركود خطي بيتقرأ بقارئ الباركود في المصنع، والكود (' + w.code + ') هو اللي بيتحوّل لاسم العامل من قائمة الأكواد.'
-        : 'أي موبايل يسكان الـQR ويطلّع اسم العامل بالعربي — من غير أي تطبيق.';
-  }
-
-  function fitSheet() {
-    var holder = $('sheetHolder'), sheet = holder.querySelector('.sheet');
-    if (!sheet) return;
-    var avail = $('sheetScroll').clientWidth - 20;
-    var wpx = sheet.offsetWidth || 794;
-    var scale = Math.min(1, avail / wpx);
-    holder.style.width = wpx + 'px';
-    holder.style.transform = 'scale(' + scale + ')';
-    holder.style.height = Math.round(sheet.offsetHeight * scale) + 'px';
-  }
-
-  function renderSheet() {
-    var w = selectedWorker();
-    if (!w) { $('sheetHolder').innerHTML = '<div class="empty">اختار عامل الأول</div>'; return; }
-    $('sheetHolder').innerHTML = sheetHTML(w);
-    fitSheet();
-  }
-
-  function renderSeg() {
-    var m = fmtMode();
-    Array.prototype.forEach.call($('segFmt').children, function (b) {
-      b.classList.toggle('is-on', b.getAttribute('data-fmt') === m);
-    });
-  }
-
   /* ---------- settings ---------- */
   function renderWorkers() {
     var box = $('workerList');
@@ -459,7 +422,7 @@
 
   function refreshAll() {
     syncToggles();
-    renderChips(); renderSeg(); renderBig(); renderSheet();
+    renderChips();
     renderWorkers(); renderCodes(); renderHist(); renderPages(); renderGrid();
     renderPreview();
   }
@@ -538,9 +501,6 @@
     $('gridHint').textContent = (L.custom ? 'صفحة ' + L.pageW + ' × ' + L.pageH + ' مم' : 'ورق A4') +
       ' — ' + countTxt(L.per) + ' في الصفحة (' + L.cols + ' × ' + L.rows + ')، مقاس اللزقة ' +
       L.cellW.toFixed(1) + ' × ' + L.cellH.toFixed(1) + ' مم';
-    $('sheetTitle').textContent = L.custom
-      ? 'ملصق ' + L.pageW + ' × ' + L.pageH + ' مم — ' + countTxt(L.per)
-      : 'ورقة A4 — ' + countTxt(L.per);
     var ph = $('printHint');
     if (ph) {
       ph.textContent = L.custom
@@ -578,7 +538,6 @@
     S.page = to;
     save();
     renderGrid();
-    renderSheet();
     renderPreview();
   }
 
@@ -587,7 +546,6 @@
     S.ph_mm = mmNum(h, 10, 200, S.ph_mm);
     save();
     renderGrid();
-    renderSheet();
     renderPreview();
   }
 
@@ -595,7 +553,6 @@
     S.per = clampInt(n, 1, 200, S.per);
     save();
     renderGrid();
-    renderSheet();
     renderPreview();
   }
 
@@ -1236,24 +1193,7 @@
     var b = e.target.closest('.chip');
     if (!b) return;
     S.selected = b.getAttribute('data-id');
-    save(); renderChips(); renderBig(); renderSheet();
-  });
-
-  $('segFmt').addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-fmt]');
-    if (!b) return;
-    var v = b.getAttribute('data-fmt');
-    S.showQr = v !== 'c128';
-    S.showC128 = v !== 'qr';
-    S.fmt = fmtMode();
-    save(); refreshAll();
-  });
-
-  $('btnSheet').addEventListener('click', function () {
-    var sc = $('sheetScroll'), hidden = sc.style.display === 'none';
-    sc.style.display = hidden ? '' : 'none';
-    this.textContent = hidden ? 'إخفاء' : 'عرض';
-    if (hidden) fitSheet();
+    save(); renderChips(); renderPreview();
   });
 
   $('btnPdf').addEventListener('click', downloadPdf);
@@ -1331,7 +1271,7 @@
     else if (e.target.classList.contains('dept-in')) w.dept = e.target.value;
     save();
     renderChips(); renderCodes(); renderHist();
-    if (w.id === S.selected) { renderBig(); renderSheet(); }
+    if (w.id === S.selected) { renderPreview(); }
   });
 
   $('workerList').addEventListener('change', function (e) {
@@ -1395,7 +1335,6 @@
       S[key] = v;
       save();
       renderGrid();
-      renderSheet();
       renderPreview();
     });
   }
@@ -1419,13 +1358,13 @@
         x.classList.toggle('is-on', x === t);
       });
       if (id !== 'scScan') stopScan();
-      if (id === 'scHome') fitSheet();
+      if (id === 'scHome') renderPages();
       if (id === 'scPrint') renderPreview();
       window.scrollTo(0, 0);
     });
   });
 
-  window.addEventListener('resize', fitSheet);
+  window.addEventListener('resize', fitPrintSheet);
   window.addEventListener('beforeprint', function () { /* printArea already filled */ });
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopScan(); });
 
@@ -1466,11 +1405,11 @@
         x.classList.toggle('is-on', x.getAttribute('data-screen') === id);
       });
       if (id === 'scPrint') renderPreview();
-      if (id === 'scHome') fitSheet();
+      if (id === 'scHome') renderPages();
     };
   }
 
   loadLogo();
   refreshAll();
-  setTimeout(fitSheet, 60);
+  setTimeout(fitPrintSheet, 60);
 })();

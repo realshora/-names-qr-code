@@ -33,29 +33,20 @@
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <h2>شكل اللزقة</h2>
-          <div class="seg" id="segFmt">
-            <button data-fmt="qr" class="is-on">QR</button>
-            <button data-fmt="c128">باركود</button>
-            <button data-fmt="both">الاتنين</button>
-          </div>
+        <div class="card-head"><h2>الكميات المطلوبة</h2><span class="muted" id="pagesTotal"></span></div>
+        <p class="hint">حدّد لكل عامل كام لزقة عايز تطبعها — الأرقام دي هي اللي بتتحوّل لصفحات عند الطباعة.</p>
+        <div class="prows" id="printRows"></div>
+        <div class="row gap">
+          <button class="ghost" id="btnPagesOne">لزقة لكل عامل</button>
+          <button class="ghost" id="btnPagesZero">صفر الكل</button>
         </div>
-        <div class="big-label" id="bigLabel"></div>
-        <p class="hint" id="fmtHint"></p>
       </div>
-
-      <div class="card">
-        <div class="card-head"><h2 id="sheetTitle">ورقة A4 — 20 لزقة</h2><button class="link" id="btnSheet">إخفاء</button></div>
-        <div class="sheet-scroll" id="sheetScroll"><div class="sheet-holder" id="sheetHolder"></div></div>
-      </div>
-
     </section>
 
     <!-- ============ الطباعة ============ -->
     <section class="screen" id="scPrint">
       <div class="card">
-        <div class="card-head"><h2>معاينة قبل الطباعة</h2><span class="muted" id="previewMeta"></span></div>
+        <div class="card-head"><h2>معاينة اللزقة والورقة</h2><span class="muted" id="previewMeta"></span></div>
         <div class="prev-wrap">
           <div class="prev-label-box" id="prevLabelBox"></div>
           <div class="sheet-scroll" id="printSheetScroll"><div class="sheet-holder" id="printSheetHolder"></div></div>
@@ -85,7 +76,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>الورقة والمقاسات</h2><span class="muted" id="pagesTotal"></span></div>
+        <div class="card-head"><h2>الورقة والمقاسات</h2></div>
         <div class="seg wide" id="segMode">
           <button data-page="a4" class="is-on">ورق A4</button>
           <button data-page="custom">مقاس مخصص (Zebra)</button>
@@ -135,11 +126,6 @@
           </div>
         </div>
         <p class="hint">الافتراضي: هامش 3 مم وفجوة 2 مم. سيبهم فاضيين والتطبيق يقسم الورقة لوحده على عدد اللزقات ويطلع أكبر مقاس ممكن، والمساحة الزيادة تروح في تكبير الـQR واللوجو.</p>
-        <div class="prows" id="printRows"></div>
-        <div class="row gap">
-          <button class="ghost" id="btnPagesOne">لزقة لكل عامل</button>
-          <button class="ghost" id="btnPagesZero">صفر الكل</button>
-        </div>
       </div>
 
       <button class="primary big" id="btnPdf">تحميل PDF</button>
