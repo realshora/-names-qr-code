@@ -126,7 +126,7 @@
   }
 
   function blankState() {
-    return { workers: [], selected: null, fmt: 'qr', showName: false, hist: [], pages: {}, cols: 4, rows: 5, lcols: 1, lrows: 1,
+    return { workers: [], selected: null, fmt: 'qr', showName: true, hist: [], pages: {}, cols: 4, rows: 5, lcols: 1, lrows: 1,
       page: 'a4', pw_mm: 50, ph_mm: 30, dpi: 203, showDate: true, dateFmt: 'dd/mm/yyyy',
       showQr: true, showC128: false, showCode: true, showLogo: true, mx_mm: null, gap_mm: null };
   }
@@ -152,7 +152,7 @@
     });
     st.fmt = st.fmt === 'c128' ? 'c128' : 'qr';
     st.pages = (st.pages && typeof st.pages === 'object') ? st.pages : {};
-    st.showName = !!st.showName;
+    if (!st.nameOnV2) { st.showName = true; st.nameOnV2 = true; } else { st.showName = !!st.showName; }
     st.cols = clampInt(st.cols, COLS_MIN, COLS_MAX, 4);
     st.rows = clampInt(st.rows, ROWS_MIN, ROWS_MAX, 5);
     st.lcols = clampInt(st.lcols, COLS_MIN, COLS_MAX, 1);
@@ -190,7 +190,7 @@
         workers: S.workers, selected: S.selected, fmt: S.fmt, showName: S.showName, hist: S.hist, pages: S.pages,
         cols: S.cols, rows: S.rows, lcols: S.lcols, lrows: S.lrows,
         page: S.page, pw_mm: S.pw_mm, ph_mm: S.ph_mm, dpi: S.dpi, showDate: S.showDate, dateFmt: S.dateFmt,
-        showQr: S.showQr, showC128: S.showC128, showCode: S.showCode, showLogo: S.showLogo,
+        showQr: S.showQr, showC128: S.showC128, showCode: S.showCode, showLogo: S.showLogo, nameOnV2: S.nameOnV2,
         mx_mm: S.mx_mm, gap_mm: S.gap_mm
       }));
     } catch (e) {
