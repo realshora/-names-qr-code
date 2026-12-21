@@ -48,57 +48,86 @@
     return m === 'both' ? 'QR + باركود' : m === 'c128' ? 'باركود خطي' : 'QR';
   }
 
-  /* محرك واحد: مقاس الورقة + الأعمدة/الصفوف ← خلايا متساوية */
+  /* محرك واحد: مقاس الورقة + عدد اللزقات ← أكبر خلية ممكنة، والمحتوى يتملي */
+  function chooseGrid(per, usableW, usableH, g) {
+    function scan(exactOnly) {
+      var best = null;
+      for (var c = 1; c <= per; c++) {
+        var r = Math.ceil(per / c);
+        if (exactOnly ? c * r !== per : c * r < per) continue;
+        var cw = (usableW - (c - 1) * g) / c;
+        var ch = (usableH - (r - 1) * g) / r;
+        if (cw < 4 || ch < 4) continue;
+        var score = Math.min(cw, ch) * (per / (c * r));
+        if (!best || score > best.score) best = { c: c, r: r, score: score };
+      }
+      return best;
+    }
+    var best = scan(true) || scan(false) || { c: 1, r: per };
+    return { c: best.c, r: best.r };
+  }
+
   function layout() {
     var p = pageDims();
-    var cols = p.custom ? clampInt(S.lcols, COLS_MIN, COLS_MAX, 1) : clampInt(S.cols, COLS_MIN, COLS_MAX, 4);
-    var rows = p.custom ? clampInt(S.lrows, ROWS_MIN, ROWS_MAX, 1) : clampInt(S.rows, ROWS_MIN, ROWS_MAX, 5);
-    var m = S.mx_mm != null ? mmNum(S.mx_mm, 0, 20, 8) : Math.max(1, Math.min(9, Math.min(p.w, p.h) * 0.04));
-    var g = S.gap_mm != null ? mmNum(S.gap_mm, 0, 12, 3) : Math.max(1, Math.min(3, Math.min(p.w, p.h) * 0.014));
-    var cellW = (p.w - 2 * m - (cols - 1) * g) / cols;
-    var cellH = (p.h - 2 * m - (rows - 1) * g) / rows;
-    var gmax = Math.max(0.8, Math.min(cellW, cellH) * 0.10);
-    if (g > gmax) {
-      g = gmax;
-      cellW = (p.w - 2 * m - (cols - 1) * g) / cols;
-      cellH = (p.h - 2 * m - (rows - 1) * g) / rows;
-    }
+    var per = clampInt(S.per, 1, 200, p.custom ? 1 : 20);
+    var m = S.mx_mm != null ? mmNum(S.mx_mm, 0, 20, 3) : (p.custom ? 1 : 3);
+    var g = S.gap_mm != null ? mmNum(S.gap_mm, 0, 12, 2) : (p.custom ? 1 : 2);
+    var usableW = Math.max(6, p.w - 2 * m), usableH = Math.max(6, p.h - 2 * m);
+    var grid = chooseGrid(per, usableW, usableH, g);
+    var cols = grid.c, rows = grid.r;
+    var cellW = (usableW - (cols - 1) * g) / cols;
+    var cellH = (usableH - (rows - 1) * g) / rows;
     var f = Math.min(cellW / REF_W, cellH / REF_H);
     var both = S.showQr && S.showC128;
-    var qr0 = Math.min(29 * f, cellW - 1.6, cellH - 1.6);
+    var qr0 = Math.min(29 * f, cellW - 1.2, cellH - 1.2);
     var barsH0 = Math.min(10 * f, cellH / 3);
     var L = {
-      both: both,
-      custom: p.custom, pageW: p.w, pageH: p.h, cols: cols, rows: rows, per: cols * rows,
+      both: both, per: per,
+      custom: p.custom, pageW: p.w, pageH: p.h, cols: cols, rows: rows,
       mx: m, my: m, gap: g, cellW: cellW, cellH: cellH, f: f,
-      qr: both ? Math.min(qr0, cellH * 0.40) : qr0,
-      barsW: Math.min(36 * f, cellW - 1.2),
-      barsH: both ? Math.min(barsH0, cellH * 0.14) : barsH0,
+      qr: both ? Math.min(qr0, cellH * 0.45) : qr0,
+      barsW: Math.min(36 * f, cellW - 1),
+      barsH: both ? Math.min(barsH0, cellH * 0.16) : barsH0,
       logo: Math.min(14.82 * f, cellW - 2, cellH / 4),
-      logoH: Math.min(11 * f, cellW * 0.9),
+      logoH: Math.min(11 * f, cellW * 0.62),
       codeFs: Math.max(1.8, 3.2 * f),
       nameFs: Math.max(1.8, 3.8 * f),
       dateFs: Math.max(1.7, 2.9 * f),
-      gapLbl: 1.6 * f, padY: 0.9 * f, padX: 0.5 * f
+      gapLbl: 1.6 * f, padY: 0.6 * f, padX: 0.4 * f
     };
-    /* لو المحتوى أطول من الخلية، صغّر كل حاجة بنفس النسبة عشان المعاينة والطباعة يتطابقوا */
-    var blocksH = 0, nBlocks = 0;
-    if (S.showLogo) { blocksH += L.logoH; nBlocks++; }
-    if (S.showQr) { blocksH += L.qr; nBlocks++; }
-    if (S.showC128) { blocksH += L.barsH; nBlocks++; }
-    if (S.showC128 && S.showCode) { blocksH += L.codeFs * 1.2; nBlocks++; }
-    if (S.showName) { blocksH += L.nameFs * 1.25; nBlocks++; }
-    if (S.showDate) { blocksH += L.dateFs * 1.15; nBlocks++; }
-    blocksH += Math.max(0, nBlocks - 1) * L.gapLbl;
-    var room = Math.max(2, cellH - 0.6);
-    if (blocksH > room && blocksH > 0) {
-      var kk = room / blocksH;
-      L.qr *= kk; L.barsH *= kk; L.barsW *= kk; L.logoH *= kk;
-      L.codeFs = Math.max(1.6, L.codeFs * kk);
-      L.nameFs = Math.max(1.6, L.nameFs * kk);
-      L.dateFs = Math.max(1.5, L.dateFs * kk);
-      L.gapLbl *= kk;
-      L.fit = kk;
+
+    function contentH() {
+      var t = 0, n = 0;
+      if (S.showLogo) { t += L.logoH; n++; }
+      if (S.showQr) { t += L.qr; n++; }
+      if (S.showC128) { t += L.barsH; n++; }
+      if (S.showC128 && S.showCode) { t += L.codeFs * 1.2; n++; }
+      if (S.showName) { t += L.nameFs * 1.25; n++; }
+      if (S.showDate) { t += L.dateFs * 1.15; n++; }
+      t += Math.max(0, n - 1) * L.gapLbl;
+      return t;
+    }
+    function scaleAll(k, fontCap) {
+      L.qr *= k; L.barsH *= k; L.barsW *= k; L.logoH *= k; L.gapLbl *= k;
+      var fk = fontCap ? Math.min(k, fontCap) : k;
+      L.codeFs *= fk; L.nameFs *= fk; L.dateFs *= fk;
+    }
+    var room = Math.max(2, cellH - 0.4);
+    var need = contentH();
+    if (need > room) {
+      scaleAll(room / need, 1);
+      if (L.codeFs < 1.6) L.codeFs = 1.6;
+      if (L.nameFs < 1.6) L.nameFs = 1.6;
+      if (L.dateFs < 1.5) L.dateFs = 1.5;
+      L.fit = room / need;
+    } else if (need > 0) {
+      var kg = room / need;
+      if (S.showQr) kg = Math.min(kg, (cellW - 1) / L.qr);
+      if (S.showC128) kg = Math.min(kg, (cellW - 1) / L.barsW);
+      if (S.showLogo) kg = Math.min(kg, (cellW * 0.66) / L.logoH);
+      kg = Math.min(kg, 2.8);
+      if (kg > 1.001) scaleAll(kg, 1.45);
+      L.fit = kg > 1.001 ? kg : 1;
     } else L.fit = 1;
     return L;
   }
@@ -126,7 +155,7 @@
   }
 
   function blankState() {
-    return { workers: [], selected: null, fmt: 'qr', showName: true, hist: [], pages: {}, cols: 4, rows: 5, lcols: 1, lrows: 1,
+    return { workers: [], selected: null, fmt: 'qr', showName: true, hist: [], pages: {}, per: 20, cols: 4, rows: 5, lcols: 1, lrows: 1,
       page: 'a4', pw_mm: 50, ph_mm: 30, dpi: 203, showDate: true, dateFmt: 'dd/mm/yyyy',
       showQr: true, showC128: false, showCode: true, showLogo: true, mx_mm: null, gap_mm: null };
   }
@@ -158,6 +187,7 @@
     st.lcols = clampInt(st.lcols, COLS_MIN, COLS_MAX, 1);
     st.lrows = clampInt(st.lrows, ROWS_MIN, ROWS_MAX, 1);
     st.page = st.page === 'custom' || st.mode === 'label' ? 'custom' : 'a4';
+    st.per = clampInt(st.per != null ? st.per : (st.page === 'custom' ? (st.lcols * st.lrows) : (st.cols * st.rows)), 1, 200, st.page === 'custom' ? 1 : 20);
     st.pw_mm = mmNum(st.pw_mm != null ? st.pw_mm : st.lw_mm, 20, 104, 50);
     st.ph_mm = mmNum(st.ph_mm != null ? st.ph_mm : st.lh_mm, 10, 200, 30);
     st.dpi = st.dpi === 300 ? 300 : 203;
@@ -190,6 +220,7 @@
         workers: S.workers, selected: S.selected, fmt: S.fmt, showName: S.showName, hist: S.hist, pages: S.pages,
         cols: S.cols, rows: S.rows, lcols: S.lcols, lrows: S.lrows,
         page: S.page, pw_mm: S.pw_mm, ph_mm: S.ph_mm, dpi: S.dpi, showDate: S.showDate, dateFmt: S.dateFmt,
+        per: S.per, perA4: S.perA4, perL: S.perL,
         showQr: S.showQr, showC128: S.showC128, showCode: S.showCode, showLogo: S.showLogo, nameOnV2: S.nameOnV2,
         mx_mm: S.mx_mm, gap_mm: S.gap_mm
       }));
@@ -493,16 +524,20 @@
       });
     }
 
-    $('colVal').textContent = L.cols;
-    $('rowVal').textContent = L.rows;
-    $('btnColMinus').disabled = L.cols <= COLS_MIN;
-    $('btnColPlus').disabled = L.cols >= COLS_MAX;
-    $('btnRowMinus').disabled = L.rows <= ROWS_MIN;
-    $('btnRowPlus').disabled = L.rows >= ROWS_MAX;
+    var sp = $('segPer');
+    if (sp) {
+      var hasChip = false;
+      Array.prototype.forEach.call(sp.children, function (b) {
+        var on = parseInt(b.getAttribute('data-per'), 10) === L.per;
+        b.classList.toggle('is-on', on);
+        if (on) hasChip = true;
+      });
+      if (!hasChip && $('perVal')) $('perVal').textContent = L.per;
+    }
 
     $('gridHint').textContent = (L.custom ? 'صفحة ' + L.pageW + ' × ' + L.pageH + ' مم' : 'ورق A4') +
-      ' — ' + L.cols + ' × ' + L.rows + ' = ' + countTxt(L.per) +
-      ' في الصفحة، مقاس اللزقة ' + L.cellW.toFixed(1) + ' × ' + L.cellH.toFixed(1) + ' مم';
+      ' — ' + countTxt(L.per) + ' في الصفحة (' + L.cols + ' × ' + L.rows + ')، مقاس اللزقة ' +
+      L.cellW.toFixed(1) + ' × ' + L.cellH.toFixed(1) + ' مم';
     $('sheetTitle').textContent = L.custom
       ? 'ملصق ' + L.pageW + ' × ' + L.pageH + ' مم — ' + countTxt(L.per)
       : 'ورقة A4 — ' + countTxt(L.per);
@@ -526,7 +561,7 @@
         small = Math.min(L.cellW, L.cellH) < 25;
       }
       warn.hidden = !small;
-      warn.textContent = small ? 'اللزقة صغيرة أوي — الـQR أو الباركود ممكن ميتقراش. كبّر المقاس أو قلّل الأعمدة/الصفوف.' : '';
+      warn.textContent = small ? 'اللزقة صغيرة أوي — الـQR أو الباركود ممكن ميتقراش. قلّل عدد اللزقات في الورقة أو كبّر مقاس اللزقة.' : '';
     }
     var unit = $('unitWord');
     if (unit) unit.textContent = L.custom ? 'لزقة' : 'صفحة';
@@ -535,7 +570,12 @@
   }
 
   function setPage(page) {
-    S.page = page === 'custom' ? 'custom' : 'a4';
+    var to = page === 'custom' ? 'custom' : 'a4';
+    if (to !== S.page) {
+      if (to === 'custom') { S.perA4 = S.per; S.per = S.perL || 1; }
+      else { S.perL = S.per; S.per = S.perA4 || 20; }
+    }
+    S.page = to;
     save();
     renderGrid();
     renderSheet();
@@ -551,14 +591,8 @@
     renderPreview();
   }
 
-  function setGrid(cols, rows) {
-    if (pageIsCustom()) {
-      S.lcols = clampInt(cols, COLS_MIN, COLS_MAX, S.lcols);
-      S.lrows = clampInt(rows, ROWS_MIN, ROWS_MAX, S.lrows);
-    } else {
-      S.cols = clampInt(cols, COLS_MIN, COLS_MAX, S.cols);
-      S.rows = clampInt(rows, ROWS_MIN, ROWS_MAX, S.rows);
-    }
+  function setPer(n) {
+    S.per = clampInt(n, 1, 200, S.per);
     save();
     renderGrid();
     renderSheet();
@@ -665,12 +699,11 @@
     var P = dotsPlan(w);
     var L = layout();
     var out = ['^XA', '^CI28', '^PW' + Math.round(L.pageW * DPM), '^LL' + Math.round(L.pageH * DPM), '^LH0,0'];
-    for (var r = 0; r < L.rows; r++) {
-      for (var c = 0; c < L.cols; c++) {
-        var ox = Math.round((L.mx + c * (L.cellW + L.gap)) * DPM);
-        var oy = Math.round((L.my + r * (L.cellH + L.gap)) * DPM);
-        zplCell(w, logo, P, ox, oy, out);
-      }
+    for (var i = 0; i < L.per; i++) {
+      var c = i % L.cols, r = Math.floor(i / L.cols);
+      var ox = Math.round((L.mx + c * (L.cellW + L.gap)) * DPM);
+      var oy = Math.round((L.my + r * (L.cellH + L.gap)) * DPM);
+      zplCell(w, logo, P, ox, oy, out);
     }
     out.push('^XZ');
     return out.join('\n');
@@ -934,11 +967,10 @@
 
   function drawPage(doc, w, data) {
     var L = layout();
-    for (var r = 0; r < L.rows; r++) {
-      for (var c = 0; c < L.cols; c++) {
-        var x = L.mx + c * (L.cellW + L.gap), y = L.my + r * (L.cellH + L.gap);
-        doc.addImage(data, 'PNG', x, y, L.cellW, L.cellH, 'lab-' + w.id, 'FAST');
-      }
+    for (var i = 0; i < L.per; i++) {
+      var c = i % L.cols, r = Math.floor(i / L.cols);
+      var x = L.mx + c * (L.cellW + L.gap), y = L.my + r * (L.cellH + L.gap);
+      doc.addImage(data, 'PNG', x, y, L.cellW, L.cellH, 'lab-' + w.id, 'FAST');
     }
     if (L.per > 1) {
       doc.setDrawColor(200);
@@ -1255,12 +1287,10 @@
   });
   $('btnPrintCodes').addEventListener('click', printCodes);
 
-  function curCols() { return pageIsCustom() ? S.lcols : S.cols; }
-  function curRows() { return pageIsCustom() ? S.lrows : S.rows; }
-  $('btnColMinus').addEventListener('click', function () { setGrid(curCols() - 1, curRows()); });
-  $('btnColPlus').addEventListener('click', function () { setGrid(curCols() + 1, curRows()); });
-  $('btnRowMinus').addEventListener('click', function () { setGrid(curCols(), curRows() - 1); });
-  $('btnRowPlus').addEventListener('click', function () { setGrid(curCols(), curRows() + 1); });
+  if ($('segPer')) $('segPer').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-per]');
+    if (b) setPer(parseInt(b.getAttribute('data-per'), 10));
+  });
   $('segMode').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-page]');
     if (b) setPage(b.getAttribute('data-page'));
@@ -1415,7 +1445,7 @@
     window.__demoPrint = function (list) { fillPrintSheets(list || jobs()); };
     window.__demoJobs = function () { return jobs(); };
     window.__demoPages = function (obj) { S.pages = obj; save(); renderPages(); };
-    window.__demoGrid = function (c, r) { setGrid(c, r); };
+    window.__demoPer = function (n) { setPer(n); };
     window.__demoMode = function (m) { setPage(m === 'label' || m === 'custom' ? 'custom' : 'a4'); };
     window.__demoLabelSize = function (w, h) { setPage('custom'); setPageSize(w, h); };
     window.__demoZpl = function () { return loadLogo().then(function (lg) {

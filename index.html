@@ -114,13 +114,16 @@
           </div>
         </div>
         <div class="grid-ctl">
-          <div class="gc">
-            <span class="gc-lbl">الأعمدة</span>
-            <div class="step"><button id="btnColMinus" aria-label="أقل">&minus;</button><b id="colVal">4</b><button id="btnColPlus" aria-label="أكتر">+</button></div>
-          </div>
-          <div class="gc">
-            <span class="gc-lbl">الصفوف</span>
-            <div class="step"><button id="btnRowMinus" aria-label="أقل">&minus;</button><b id="rowVal">5</b><button id="btnRowPlus" aria-label="أكتر">+</button></div>
+          <div class="gc wide-gc">
+            <span class="gc-lbl">عدد اللزقات في الورقة</span>
+            <div class="seg per" id="segPer">
+              <button data-per="1">1</button>
+              <button data-per="20" class="is-on">20</button>
+              <button data-per="24">24</button>
+              <button data-per="30">30</button>
+              <button data-per="40">40</button>
+              <button data-per="50">50</button>
+            </div>
           </div>
         </div>
         <div class="grid-ctl">
@@ -133,7 +136,7 @@
             <input class="num" id="inGap" type="number" inputmode="decimal" min="0" max="12" step="1" placeholder="تلقائي">
           </div>
         </div>
-        <p class="hint">سيب الهامش والفجوة فاضيين عشان التطبيق يحسبهم لوحده على مقاس الورقة.</p>
+        <p class="hint">الافتراضي: هامش 3 مم وفجوة 2 مم. سيبهم فاضيين والتطبيق يقسم الورقة لوحده على عدد اللزقات ويطلع أكبر مقاس ممكن، والمساحة الزيادة تروح في تكبير الـQR واللوجو.</p>
         <div class="prows" id="printRows"></div>
         <div class="row gap">
           <button class="ghost" id="btnPagesOne">لزقة لكل عامل</button>
