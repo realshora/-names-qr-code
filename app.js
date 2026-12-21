@@ -727,12 +727,6 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  function printSelected() {
-    var w = selectedWorker();
-    if (!w) { alert('اختار عامل الأول'); return; }
-    printList([{ w: w, pages: pageCount(w.id) || 1 }]);
-  }
-
   /* ---- label image for the PDF (300 dpi, drawn in mm) ---- */
   var logoImg = null;
 
@@ -1262,7 +1256,6 @@
     if (hidden) fitSheet();
   });
 
-  $('btnPrint').addEventListener('click', printSelected);
   $('btnPdf').addEventListener('click', downloadPdf);
   $('btnShare').addEventListener('click', sharePdf);
   $('btnBrowserPrint').addEventListener('click', function () { printList(jobs()); });

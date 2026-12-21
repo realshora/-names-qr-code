@@ -1,5 +1,5 @@
 /* QR CODE العمال — التوحيد إيجيبت : service worker */
-const CACHE = 'twh-qrcode-v21';
+const CACHE = 'twh-qrcode-v22';
 const SHELL = [
   './',
   './index.html',
