@@ -1241,7 +1241,11 @@
     window.__demoMode = function (m) { setPage(m === 'label' || m === 'custom' ? 'custom' : 'a4'); };
     window.__demoLabelSize = function (w, h) { setPage('custom'); setPageSize(w, h); };
     window.__demoZpl = function () { return loadLogo().then(function (lg) {
-      return jobs().map(function (j) { return zplForWorker(j.w, lg); }).join('\n');
+      var out = [];
+      jobs().forEach(function (j) {
+        for (var p = 0; p < j.pages; p++) out.push(zplForWorker(j.w, lg));
+      });
+      return out.join('\n');
     }); };
     window.__demoDate = function (on, fmt) { S.showDate = !!on; if (fmt) S.dateFmt = fmt; renderGrid(); renderSheet(); renderBig(); };
     window.__demoLayout = layout;
