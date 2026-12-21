@@ -8,29 +8,68 @@
   /* ورقة A4 ومقاساتها بالمليمتر */
   var A4W = 210, A4H = 297, GAP = 3, MX = 8, MY = 9, PXMM = 11.811;
   var REF_W = 46.25, REF_H = 53.4;          /* مقاس اللزقة في شبكة 4×5 */
-  var COLS_MIN = 2, COLS_MAX = 6, ROWS_MIN = 2, ROWS_MAX = 8;
+  var COLS_MIN = 1, COLS_MAX = 6, ROWS_MIN = 1, ROWS_MAX = 8;
+  function pad2(n) { return String(n).length < 2 ? '0' + n : String(n); }
+  var DATE_FMTS = ['dd/mm/yyyy', 'dd-mm-yyyy', 'yyyy-mm-dd', 'dd/mm/yy'];
+  function todayStr(fmt) {
+    var d = new Date();
+    var dd = pad2(d.getDate()), mm = pad2(d.getMonth() + 1), yy = String(d.getFullYear());
+    if (fmt === 'dd-mm-yyyy') return dd + '-' + mm + '-' + yy;
+    if (fmt === 'yyyy-mm-dd') return yy + '-' + mm + '-' + dd;
+    if (fmt === 'dd/mm/yy') return dd + '/' + mm + '/' + yy.slice(2);
+    return dd + '/' + mm + '/' + yy;
+  }
+  function mmNum(v, min, max, dflt) {
+    var n = parseFloat(v);
+    if (!isFinite(n)) return dflt;
+    return Math.max(min, Math.min(max, n));
+  }
+  function pageIsCustom() { return S.page === 'custom'; }
+  function countTxt(n) { return n === 1 ? 'لزقة واحدة' : n + ' لزقة'; }
+
   function clampInt(v, min, max, dflt) {
     v = parseInt(v, 10);
     if (isNaN(v)) return dflt;
     return Math.max(min, Math.min(max, v));
   }
   /* مقاس اللزقة والفجوة والخطوط بتتحسب من الشبكة المختارة عشان الورقة تتملي بالظبط */
+  function pageDims() {
+    if (S.page === 'custom') {
+      return { w: mmNum(S.pw_mm, 20, 104, 50), h: mmNum(S.ph_mm, 10, 200, 30), custom: true };
+    }
+    return { w: A4W, h: A4H, custom: false };
+  }
+  function pageIsCustom() { return S.page === 'custom'; }
+  function countTxt(n) { return n === 1 ? 'لزقة واحدة' : n + ' لزقة'; }
+
+  /* محرك واحد: مقاس الورقة + الأعمدة/الصفوف ← خلايا متساوية */
   function layout() {
-    var cols = S.cols, rows = S.rows;
-    var lw = (A4W - 2 * MX - (cols - 1) * GAP) / cols;
-    var lh = (A4H - 2 * MY - (rows - 1) * GAP) / rows;
-    var f = Math.min(lw / REF_W, lh / REF_H);
+    var p = pageDims();
+    var cols = p.custom ? clampInt(S.lcols, COLS_MIN, COLS_MAX, 1) : clampInt(S.cols, COLS_MIN, COLS_MAX, 4);
+    var rows = p.custom ? clampInt(S.lrows, ROWS_MIN, ROWS_MAX, 1) : clampInt(S.rows, ROWS_MIN, ROWS_MAX, 5);
+    var m = Math.max(1, Math.min(9, Math.min(p.w, p.h) * 0.04));
+    var g = Math.max(1, Math.min(3, Math.min(p.w, p.h) * 0.014));
+    var cellW = (p.w - 2 * m - (cols - 1) * g) / cols;
+    var cellH = (p.h - 2 * m - (rows - 1) * g) / rows;
+    var gmax = Math.max(0.8, Math.min(cellW, cellH) * 0.10);
+    if (g > gmax) {
+      g = gmax;
+      cellW = (p.w - 2 * m - (cols - 1) * g) / cols;
+      cellH = (p.h - 2 * m - (rows - 1) * g) / rows;
+    }
+    var f = Math.min(cellW / REF_W, cellH / REF_H);
     return {
-      cols: cols, rows: rows, lw: lw, lh: lh, f: f, per: cols * rows,
-      qr: Math.min(29 * f, lw - 2.4, lh - 2.4),
-      barsW: Math.min(36 * f, lw - 1.6),
-      barsH: Math.min(10 * f, lh / 3),
-      logo: Math.min(14.82 * f, lw - 3, lh / 4),
-      logoH: Math.min(11 * f, lw * 0.9),
-      codeFs: Math.max(1.9, 3.2 * f),
-      nameFs: Math.max(1.9, 3.8 * f),
-      gap: 1.6 * f,
-      padY: 0.9 * f, padX: 0.5 * f
+      custom: p.custom, pageW: p.w, pageH: p.h, cols: cols, rows: rows, per: cols * rows,
+      mx: m, my: m, gap: g, cellW: cellW, cellH: cellH, f: f,
+      qr: Math.min(29 * f, cellW - 1.6, cellH - 1.6),
+      barsW: Math.min(36 * f, cellW - 1.2),
+      barsH: Math.min(10 * f, cellH / 3),
+      logo: Math.min(14.82 * f, cellW - 2, cellH / 4),
+      logoH: Math.min(11 * f, cellW * 0.9),
+      codeFs: Math.max(1.8, 3.2 * f),
+      nameFs: Math.max(1.8, 3.8 * f),
+      dateFs: Math.max(1.7, 2.9 * f),
+      gapLbl: 1.6 * f, padY: 0.9 * f, padX: 0.5 * f
     };
   }
 
@@ -57,7 +96,8 @@
   }
 
   function blankState() {
-    return { workers: [], selected: null, fmt: 'qr', showName: false, hist: [], pages: {}, cols: 4, rows: 5 };
+    return { workers: [], selected: null, fmt: 'qr', showName: false, hist: [], pages: {}, cols: 4, rows: 5, lcols: 1, lrows: 1,
+      page: 'a4', pw_mm: 50, ph_mm: 30, dpi: 203, showDate: true, dateFmt: 'dd/mm/yyyy' };
   }
 
   function load() {
@@ -84,6 +124,14 @@
     st.showName = !!st.showName;
     st.cols = clampInt(st.cols, COLS_MIN, COLS_MAX, 4);
     st.rows = clampInt(st.rows, ROWS_MIN, ROWS_MAX, 5);
+    st.lcols = clampInt(st.lcols, COLS_MIN, COLS_MAX, 1);
+    st.lrows = clampInt(st.lrows, ROWS_MIN, ROWS_MAX, 1);
+    st.page = st.page === 'custom' || st.mode === 'label' ? 'custom' : 'a4';
+    st.pw_mm = mmNum(st.pw_mm != null ? st.pw_mm : st.lw_mm, 20, 104, 50);
+    st.ph_mm = mmNum(st.ph_mm != null ? st.ph_mm : st.lh_mm, 10, 200, 30);
+    st.dpi = st.dpi === 300 ? 300 : 203;
+    st.showDate = st.showDate === undefined ? true : !!st.showDate;
+    st.dateFmt = DATE_FMTS.indexOf(st.dateFmt) >= 0 ? st.dateFmt : 'dd/mm/yyyy';
     st.hist = Array.isArray(st.hist) ? st.hist.slice(0, 12) : [];
     if (!st.selected || !st.workers.some(function (w) { return w.id === st.selected; })) {
       st.selected = st.workers.length ? st.workers[0].id : null;
@@ -98,7 +146,8 @@
     try {
       localStorage.setItem(LS, JSON.stringify({
         workers: S.workers, selected: S.selected, fmt: S.fmt, showName: S.showName, hist: S.hist, pages: S.pages,
-        cols: S.cols, rows: S.rows
+        cols: S.cols, rows: S.rows, lcols: S.lcols, lrows: S.lrows,
+        page: S.page, pw_mm: S.pw_mm, ph_mm: S.ph_mm, dpi: S.dpi, showDate: S.showDate, dateFmt: S.dateFmt
       }));
     } catch (e) {
       alert('المساحة في المتصفح امتلت — قلّل عدد الصور أو خد نسخة احتياطية.');
@@ -154,28 +203,33 @@
       '<div class="' + (fmt === 'qr' ? 'qr' : 'bars') + '">' + art + '</div>' +
       (fmt === 'c128' ? '<div class="code">' + esc(w.code) + '</div>' : '') +
       (showName ? '<div class="nm">' + esc(w.name) + '</div>' : '') +
+      (S.showDate ? '<div class="dt">' + esc(todayStr(S.dateFmt)) + '</div>' : '') +
       '</div>';
   }
 
   function sheetHTML(w) {
     var L = layout();
-    var style = 'width:' + A4W + 'mm;height:' + A4H + 'mm;padding:' + MY + 'mm ' + MX + 'mm;' +
-      'grid-template-columns:repeat(' + L.cols + ',' + L.lw.toFixed(3) + 'mm);' +
-      'grid-template-rows:repeat(' + L.rows + ',' + L.lh.toFixed(3) + 'mm);' +
-      'gap:' + GAP + 'mm;' +
+    var style = 'width:' + L.pageW + 'mm;height:' + L.pageH + 'mm;padding:' + L.my.toFixed(2) + 'mm ' + L.mx.toFixed(2) + 'mm;' +
+      'grid-template-columns:repeat(' + L.cols + ',' + L.cellW.toFixed(3) + 'mm);' +
+      'grid-template-rows:repeat(' + L.rows + ',' + L.cellH.toFixed(3) + 'mm);' +
+      'gap:' + L.gap.toFixed(2) + 'mm;' +
       '--qr:' + L.qr.toFixed(2) + 'mm;--logo:' + L.logoH.toFixed(2) + 'mm;' +
       '--barsw:' + L.barsW.toFixed(2) + 'mm;--barsh:' + L.barsH.toFixed(2) + 'mm;' +
       '--codefs:' + L.codeFs.toFixed(2) + 'mm;--nmfs:' + L.nameFs.toFixed(2) + 'mm;' +
-      '--lgap:' + L.gap.toFixed(2) + 'mm;--lpad:' + L.padY.toFixed(2) + 'mm ' + L.padX.toFixed(2) + 'mm';
-    var html = '<div class="sheet" style="' + style + '">';
+      '--datefs:' + L.dateFs.toFixed(2) + 'mm;' +
+      '--lgap:' + L.gapLbl.toFixed(2) + 'mm;--lpad:' +
+      (L.custom ? '0.6mm 0.4mm' : L.padY.toFixed(2) + 'mm ' + L.padX.toFixed(2) + 'mm');
+    var html = '<div class="sheet' + (L.custom ? ' sticker' : '') + '" style="' + style + '">';
     for (var i = 0; i < L.per; i++) html += labelHTML(w, S.fmt, S.showName);
-    for (var c = 1; c < L.cols; c++) {
-      var x = MX + c * L.lw + (c - 1) * GAP + GAP / 2;
-      html += '<i class="cut v" style="left:' + x.toFixed(2) + 'mm"></i>';
-    }
-    for (var r = 1; r < L.rows; r++) {
-      var y = MY + r * L.lh + (r - 1) * GAP + GAP / 2;
-      html += '<i class="cut h" style="top:' + y.toFixed(2) + 'mm"></i>';
+    if (L.per > 1) {
+      for (var c = 1; c < L.cols; c++) {
+        var x = L.mx + c * L.cellW + (c - 1) * L.gap + L.gap / 2;
+        html += '<i class="cut v" style="left:' + x.toFixed(2) + 'mm"></i>';
+      }
+      for (var r = 1; r < L.rows; r++) {
+        var y = L.my + r * L.cellH + (r - 1) * L.gap + L.gap / 2;
+        html += '<i class="cut h" style="top:' + y.toFixed(2) + 'mm"></i>';
+      }
     }
     return html + '</div>';
   }
@@ -263,6 +317,8 @@
     renderChips(); renderSeg(); renderBig(); renderSheet();
     renderWorkers(); renderCodes(); renderHist(); renderPages(); renderGrid();
     $('optShowName').checked = S.showName;
+    $('optDate').checked = S.showDate;
+    $('dateFmt').value = S.dateFmt;
   }
 
   /* ---------- print & pdf ---------- */
@@ -301,31 +357,96 @@
         '<button data-act="minus">&minus;</button></div></div>';
     }).join('');
     var t = totalPages();
-    $('pagesTotal').textContent = t ? t + ' صفحة' : 'مفيش صفحات';
+    var unit = pageIsCustom() ? 'لزقة' : 'صفحة';
+    $('pagesTotal').textContent = t ? t + ' ' + unit : (pageIsCustom() ? 'مفيش لزقات' : 'مفيش صفحات');
   }
 
   function renderGrid() {
     var L = layout();
+    var seg = $('segMode');
+    if (seg) {
+      Array.prototype.forEach.call(seg.children, function (b) {
+        b.classList.toggle('is-on', b.getAttribute('data-page') === S.page);
+      });
+    }
+    if ($('pageSizeBox')) $('pageSizeBox').hidden = !L.custom;
+    if ($('btnZpl')) $('btnZpl').hidden = !L.custom;
+    if ($('zplNote')) $('zplNote').hidden = !L.custom;
+    if ($('inW')) $('inW').value = L.pageW;
+    if ($('inH')) $('inH').value = L.pageH;
+    var sd = $('segDpi');
+    if (sd) {
+      Array.prototype.forEach.call(sd.children, function (b) {
+        b.classList.toggle('is-on', b.getAttribute('data-dpi') === String(S.dpi));
+      });
+    }
+
     $('colVal').textContent = L.cols;
     $('rowVal').textContent = L.rows;
-    $('gridHint').textContent = L.cols + ' × ' + L.rows + ' = ' + L.per + ' لزقة في الصفحة — مقاس اللزقة ' +
-      L.lw.toFixed(1) + ' × ' + L.lh.toFixed(1) + ' مم';
-    $('sheetTitle').textContent = 'ورقة A4 — ' + L.per + ' لزقة';
-    var note = $('printGridNote');
-    if (note) note.textContent = L.per;
     $('btnColMinus').disabled = L.cols <= COLS_MIN;
     $('btnColPlus').disabled = L.cols >= COLS_MAX;
     $('btnRowMinus').disabled = L.rows <= ROWS_MIN;
     $('btnRowPlus').disabled = L.rows >= ROWS_MAX;
+
+    $('gridHint').textContent = (L.custom ? 'صفحة ' + L.pageW + ' × ' + L.pageH + ' مم' : 'ورق A4') +
+      ' — ' + L.cols + ' × ' + L.rows + ' = ' + countTxt(L.per) +
+      ' في الصفحة، مقاس اللزقة ' + L.cellW.toFixed(1) + ' × ' + L.cellH.toFixed(1) + ' مم';
+    $('sheetTitle').textContent = L.custom
+      ? 'ملصق ' + L.pageW + ' × ' + L.pageH + ' مم — ' + countTxt(L.per)
+      : 'ورقة A4 — ' + countTxt(L.per);
+    var ph = $('printHint');
+    if (ph) {
+      ph.textContent = L.custom
+        ? 'في نافذة الطباعة اختار مقاس الورق ' + L.pageW + ' × ' + L.pageH + ' مم، الهوامش «بدون»، والمقياس 100% — أو استخدم ملف ZPL.'
+        : 'في نافذة الطباعة: المقاس A4، الهوامش «بدون»، والمقياس 100%.';
+    }
+    if ($('printGridNote')) $('printGridNote').textContent = L.per;
+    var warn = $('gridWarn');
+    if (warn) {
+      var w0 = selectedWorker() || S.workers[0] || null;
+      var small = false;
+      if (w0 && L.custom) {
+        var P = dotsPlan(w0);
+        small = (S.fmt === 'qr' && P.module < 3) || (S.fmt === 'c128' && P.barMod < 2) ||
+          Math.min(L.cellW, L.cellH) < 20;
+      } else if (w0) {
+        small = Math.min(L.cellW, L.cellH) < 25;
+      }
+      warn.hidden = !small;
+      warn.textContent = small ? 'اللزقة صغيرة أوي — الـQR أو الباركود ممكن ميتقراش. كبّر المقاس أو قلّل الأعمدة/الصفوف.' : '';
+    }
+    var unit = $('unitWord');
+    if (unit) unit.textContent = L.custom ? 'لزقة' : 'صفحة';
+    syncPageSize();
+    renderPages();
   }
 
-  function setGrid(cols, rows) {
-    S.cols = clampInt(cols, COLS_MIN, COLS_MAX, S.cols);
-    S.rows = clampInt(rows, ROWS_MIN, ROWS_MAX, S.rows);
+  function setPage(page) {
+    S.page = page === 'custom' ? 'custom' : 'a4';
     save();
     renderGrid();
     renderSheet();
-    renderPages();
+  }
+
+  function setPageSize(w, h) {
+    S.pw_mm = mmNum(w, 20, 104, S.pw_mm);
+    S.ph_mm = mmNum(h, 10, 200, S.ph_mm);
+    save();
+    renderGrid();
+    renderSheet();
+  }
+
+  function setGrid(cols, rows) {
+    if (pageIsCustom()) {
+      S.lcols = clampInt(cols, COLS_MIN, COLS_MAX, S.lcols);
+      S.lrows = clampInt(rows, ROWS_MIN, ROWS_MAX, S.lrows);
+    } else {
+      S.cols = clampInt(cols, COLS_MIN, COLS_MAX, S.cols);
+      S.rows = clampInt(rows, ROWS_MIN, ROWS_MAX, S.rows);
+    }
+    save();
+    renderGrid();
+    renderSheet();
   }
 
   function fillPrintSheets(list) {
@@ -337,10 +458,121 @@
     return !!html;
   }
 
+  function syncPageSize() {
+    var L = layout();
+    var st = $('printPageStyle');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'printPageStyle';
+      document.head.appendChild(st);
+    }
+    st.textContent = '@page{size:' + L.pageW + 'mm ' + L.pageH + 'mm;margin:0}';
+  }
+
   function printList(list) {
-    if (!list.length) { alert('حدّد صفحة واحدة على الأقل للعامل'); return; }
+    if (!list.length) { alert('حدّد عدد اللزقات أو الصفحات المطلوبة للعامل'); return; }
+    syncPageSize();
     fillPrintSheets(list);
     window.print();
+  }
+
+  /* ---- ZPL (Zebra) ---- */
+  function zplEscape(s) {
+    return String(s == null ? '' : s).replace(/[\^~]/g, '').replace(/[\r\n]+/g, ' ').trim();
+  }
+
+  function logoGfa(logo, tw, th) {
+    var cv = document.createElement('canvas');
+    cv.width = tw; cv.height = th;
+    var cx2 = cv.getContext('2d');
+    cx2.fillStyle = '#fff';
+    cx2.fillRect(0, 0, tw, th);
+    cx2.imageSmoothingEnabled = true;
+    cx2.drawImage(logo, 0, 0, tw, th);
+    var px = cx2.getImageData(0, 0, tw, th).data;
+    var bpr = Math.ceil(tw / 8);
+    var hex = '';
+    for (var yy = 0; yy < th; yy++) {
+      for (var b = 0; b < bpr; b++) {
+        var val = 0;
+        for (var bit = 0; bit < 8; bit++) {
+          var x = b * 8 + bit;
+          if (x < tw) {
+            var i = (yy * tw + x) * 4;
+            var lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+            if (lum < 150) val |= (0x80 >> bit);
+          }
+        }
+        hex += (val < 16 ? '0' : '') + val.toString(16).toUpperCase();
+      }
+    }
+    return { bpr: bpr, total: bpr * th, hex: hex };
+  }
+
+  function zplCell(w, logo, P, ox, oy, out) {
+    var y = P.y0 + oy;
+    if (logo) {
+      var lw = Math.min(Math.round(P.availW * 0.42), Math.round(logo.width * (P.logoH / logo.height)));
+      var lh = Math.round(lw * logo.height / logo.width);
+      if (lh > P.logoH) { lh = P.logoH; lw = Math.round(lh * logo.width / logo.height); }
+      var g = logoGfa(logo, lw, lh);
+      out.push('^FO' + (ox + P.cx - Math.round(lw / 2)) + ',' + (y + Math.round((P.logoH - lh) / 2)) +
+        '^GFA,' + g.total + ',' + g.total + ',' + g.bpr + ',' + g.hex + '^FS');
+    }
+    y += P.logoH + P.gap;
+
+    if (S.fmt === 'qr') {
+      var mag = Math.max(1, Math.min(10, P.module));
+      var side = mag * (P.qr.getModuleCount() + 8);
+      var x0 = ox + P.cx - Math.round(side / 2);
+      out.push('^FO' + (x0 + mag * 4) + ',' + (y + mag * 4) + '^BQN,2,' + mag +
+        '^FDQA,' + zplEscape(w.name) + '^FS');
+    } else {
+      var bx = ox + P.cx - Math.round(P.symW / 2);
+      var bw = Math.max(1, Math.min(10, P.barMod));
+      out.push('^FO' + bx + ',' + y + '^BCN,' + P.symH + ',' + bw + ',N,N,N^FD' + zplEscape(w.code || '') + '^FS');
+    }
+    y += P.symH + P.gap;
+
+    P.lines.forEach(function (l) {
+      var txt = l.kind === 'code' ? (w.code || '') : l.kind === 'name' ? (w.name || '') : todayStr(S.dateFmt);
+      var fs = Math.max(10, l.size);
+      out.push('^FO' + ox + ',' + y + '^A0N,' + fs + ',' + fs + '^FB' + P.W + ',1,0,C^FD' + zplEscape(txt) + '^FS');
+      y += l.size + 2;
+    });
+  }
+
+  function zplForWorker(w, logo) {
+    var P = dotsPlan(w);
+    var L = layout();
+    var out = ['^XA', '^CI28', '^PW' + Math.round(L.pageW * DPM), '^LL' + Math.round(L.pageH * DPM), '^LH0,0'];
+    for (var r = 0; r < L.rows; r++) {
+      for (var c = 0; c < L.cols; c++) {
+        var ox = Math.round((L.mx + c * (L.cellW + L.gap)) * DPM);
+        var oy = Math.round((L.my + r * (L.cellH + L.gap)) * DPM);
+        zplCell(w, logo, P, ox, oy, out);
+      }
+    }
+    out.push('^XZ');
+    return out.join('\n');
+  }
+
+  function downloadZpl() {
+    var list = jobs();
+    if (!list.length) { alert('حدّد عدد اللزقات المطلوبة للعامل'); return; }
+    if (!logoImg) { loadLogo().then(downloadZpl); return; }
+    var parts = [];
+    list.forEach(function (j) {
+      for (var p = 0; p < j.pages; p++) parts.push(zplForWorker(j.w, logoImg));
+    });
+    var blob = new Blob([parts.join('\n')], { type: 'text/plain;charset=utf-8' });
+    var d = new Date();
+    var stamp = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'qrcode-workers-' + stamp + '.zpl';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
   function printSelected() {
@@ -362,27 +594,149 @@
     });
   }
 
+  /* ---- طابعة Zebra ZD220: 203 dpi = 8 نقط في المليمتر ---- */
+  var DPM = 8;
+
+  function dotsPlan(w) {
+    var L = layout();
+    var W = Math.round(L.cellW * DPM), H = Math.round(L.cellH * DPM);
+    var padX = Math.max(4, Math.round(W * 0.04));
+    var padY = Math.max(3, Math.round(H * 0.03));
+    var gap = Math.max(2, Math.round(H * 0.025));
+    var availW = W - 2 * padX;
+
+    var lines = [];
+    if (S.fmt === 'c128') lines.push({ kind: 'code', size: Math.max(12, Math.round(H * 0.10)) });
+    if (S.showName) lines.push({ kind: 'name', size: Math.max(12, Math.round(H * 0.11)) });
+    if (S.showDate) lines.push({ kind: 'date', size: Math.max(11, Math.round(H * 0.085)) });
+    var textH = lines.reduce(function (acc, l) { return acc + l.size + 2; }, 0) + (lines.length ? gap : 0);
+
+    var logoH = Math.max(6, Math.round(H * 0.15));
+    var symW = 0, symH = 0, module = 0, barMod = 0, bits = null, qr = null;
+
+    if (S.fmt === 'qr') {
+      qr = qrData(w.name || '');
+      var qrModules = qr.getModuleCount() + 8;
+      var availH = H - 2 * padY - textH - gap - logoH - gap;
+      module = Math.max(2, Math.floor(Math.min(availW, availH) / qrModules));
+      while (module > 2 && module * qrModules > availH) module--;
+      symW = symH = module * qrModules;
+    } else {
+      bits = Code128.bits(w.code || 'W-000');
+      barMod = Math.max(2, Math.floor(availW / bits.length));
+      while (barMod > 2 && barMod * bits.length > availW) barMod--;
+      symW = barMod * bits.length;
+      symH = Math.max(24, Math.round(H * 0.30));
+    }
+
+    var total = logoH + gap + symH + textH;
+    var maxH = H - 2 * padY;
+    while (total > maxH && logoH > 6) { logoH -= 2; total = logoH + gap + symH + textH; }
+    while (total > maxH && S.fmt === 'qr' && module > 2) {
+      module--;
+      symW = symH = module * (qr.getModuleCount() + 8);
+      total = logoH + gap + symH + textH;
+    }
+    while (total > maxH && S.fmt === 'c128' && barMod > 2) {
+      barMod--;
+      symW = barMod * bits.length;
+      total = logoH + gap + symH + textH;
+    }
+
+    return {
+      W: W, H: H, padX: padX, padY: padY, gap: gap, availW: availW,
+      lines: lines, textH: textH, logoH: logoH,
+      symW: symW, symH: symH, module: module, barMod: barMod, bits: bits, qr: qr, total: total,
+      y0: Math.max(padY, Math.round((H - total) / 2)), cx: Math.round(W / 2)
+    };
+  }
+
+  function labelDots(w, logo) {
+    var P = dotsPlan(w);
+    var c = document.createElement('canvas');
+    c.width = P.W; c.height = P.H;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, P.W, P.H);
+    ctx.imageSmoothingEnabled = false;
+    var y = P.y0;
+
+    if (logo) {
+      var lw = Math.min(Math.round(P.availW * 0.42), Math.round(logo.width * (P.logoH / logo.height)));
+      var lh = Math.round(lw * logo.height / logo.width);
+      if (lh > P.logoH) { lh = P.logoH; lw = Math.round(lh * logo.width / logo.height); }
+      ctx.drawImage(logo, P.cx - Math.round(lw / 2), y + Math.round((P.logoH - lh) / 2), lw, lh);
+    }
+    y += P.logoH + P.gap;
+
+    if (S.fmt === 'qr') {
+      var n = P.qr.getModuleCount(), quiet = 4;
+      var x0 = P.cx - Math.round(P.symW / 2);
+      ctx.fillStyle = '#000';
+      for (var r = 0; r < n; r++) {
+        for (var c2 = 0; c2 < n; c2++) {
+          if (P.qr.isDark(r, c2)) {
+            ctx.fillRect(x0 + (c2 + quiet) * P.module, y + (r + quiet) * P.module, P.module, P.module);
+          }
+        }
+      }
+    } else {
+      var bx = P.cx - Math.round(P.symW / 2);
+      ctx.fillStyle = '#000';
+      for (var i = 0; i < P.bits.length; i++) {
+        if (P.bits[i] === '1') ctx.fillRect(bx + i * P.barMod, y, P.barMod, P.symH);
+      }
+    }
+    y += P.symH + P.gap;
+
+    P.lines.forEach(function (l) {
+      ctx.fillStyle = l.kind === 'date' ? '#333' : '#111';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var txt = l.kind === 'code' ? (w.code || '') : l.kind === 'name' ? (w.name || '') : todayStr(S.dateFmt);
+      var size = l.size;
+      var weight = l.kind === 'date' ? '500' : '700';
+      ctx.font = weight + ' ' + size + 'px Tajawal, sans-serif';
+      while (ctx.measureText(txt).width > P.availW && size > 10) {
+        size -= 1;
+        ctx.font = weight + ' ' + size + 'px Tajawal, sans-serif';
+      }
+      while (ctx.measureText(txt).width > P.availW && txt.length > 2) txt = txt.slice(0, -1);
+      ctx.fillText(txt, P.cx, y + l.size / 2);
+      y += l.size + 2;
+    });
+    return c;
+  }
+
   function labelCanvas(w, logo) {
+    if (pageIsCustom()) return labelDots(w, logo);
     var L = layout();
     var c = document.createElement('canvas');
-    c.width = Math.max(80, Math.round(L.lw * PXMM));
-    c.height = Math.max(80, Math.round(L.lh * PXMM));
+    c.width = Math.max(80, Math.round(L.cellW * PXMM));
+    c.height = Math.max(80, Math.round(L.cellH * PXMM));
     var ctx = c.getContext('2d');
     ctx.setTransform(PXMM, 0, 0, PXMM, 0, 0);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, L.lw, L.lh);
-    var cx = L.lw / 2;
+    ctx.fillRect(0, 0, L.cellW, L.cellH);
+    var cx = L.cellW / 2;
     var blocks;
-    if (S.fmt === 'qr') blocks = [['logo', L.logo], ['gap', L.gap], ['qr', L.qr]];
-    else blocks = [['logo', L.logo], ['gap', L.gap], ['bars', L.barsH], ['gap', L.gap * 0.8], ['code', L.codeFs * 1.2]];
-    if (S.showName) blocks.push(['gap', L.gap * 0.8], ['name', L.nameFs * 1.25]);
+    if (S.fmt === 'qr') blocks = [['logo', L.logo], ['gap', L.gapLbl], ['qr', L.qr]];
+    else blocks = [['logo', L.logo], ['gap', L.gapLbl], ['bars', L.barsH], ['gap', L.gapLbl * 0.8], ['code', L.codeFs * 1.2]];
+    if (S.showName) blocks.push(['gap', L.gapLbl * 0.8], ['name', L.nameFs * 1.25]);
+    if (S.showDate) blocks.push(['gap', L.gapLbl * 0.7], ['date', L.dateFs * 1.15]);
     var total = blocks.reduce(function (acc, b) { return acc + b[1]; }, 0);
-    var y = Math.max(0.4, (L.lh - total) / 2);
+    var avail = Math.max(2, L.cellH - 0.6);
+    var k = total > avail ? avail / total : 1;
+    if (k < 1) {
+      blocks = blocks.map(function (b) { return [b[0], b[1] * k]; });
+      total = blocks.reduce(function (acc, b) { return acc + b[1]; }, 0);
+    }
+    var y = Math.max(0.4, (L.cellH - total) / 2);
     blocks.forEach(function (b) {
       var kind = b[0], h = b[1];
       if (kind === 'logo') {
         if (logo) {
-          var lw = Math.min(L.lw - 1.6, L.logo * logo.width / logo.height);
+          var lw = Math.min(L.cellW - 1.6, L.logo * logo.width / logo.height);
           var lh = lw * logo.height / logo.width;
           if (lh > h) { lh = h; lw = lh * logo.width / logo.height; }
           ctx.drawImage(logo, cx - lw / 2, y + (h - lh) / 2, lw, lh);
@@ -401,14 +755,15 @@
         }
       } else if (kind === 'bars') {
         var bits = Code128.bits(w.code || 'W-000');
-        var bw = L.barsW / bits.length, bx = cx - L.barsW / 2;
+        var bwAll = Math.min(L.barsW, L.cellW - 1.6) * k;
+        var bw = bwAll / bits.length, bx = cx - bwAll / 2;
         ctx.fillStyle = '#000';
         for (var i = 0; i < bits.length; i++) {
           if (bits[i] === '1') ctx.fillRect(bx + i * bw, y, bw + 0.02, h);
         }
       } else if (kind === 'code') {
         ctx.fillStyle = '#111';
-        ctx.font = '700 ' + L.codeFs.toFixed(2) + 'px Tajawal, sans-serif';
+        ctx.font = '700 ' + (L.codeFs * k).toFixed(2) + 'px Tajawal, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(w.code || '', cx, y + h / 2);
@@ -416,7 +771,7 @@
         ctx.fillStyle = '#111';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        var maxW = L.lw - 2, size = L.nameFs, txt = w.name || '';
+        var maxW = L.cellW - 2, size = L.nameFs * k, txt = w.name || '';
         ctx.font = '700 ' + size.toFixed(2) + 'px Tajawal, sans-serif';
         while (ctx.measureText(txt).width > maxW && size > 1.7) {
           size -= 0.1;
@@ -424,6 +779,12 @@
         }
         while (ctx.measureText(txt).width > maxW && txt.length > 2) txt = txt.slice(0, -1);
         ctx.fillText(txt, cx, y + h / 2);
+      } else if (kind === 'date') {
+        ctx.fillStyle = '#333';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '500 ' + (L.dateFs * k).toFixed(2) + 'px Tajawal, sans-serif';
+        ctx.fillText(todayStr(S.dateFmt), cx, y + h / 2);
       }
       y += h;
     });
@@ -434,32 +795,37 @@
     var L = layout();
     for (var r = 0; r < L.rows; r++) {
       for (var c = 0; c < L.cols; c++) {
-        var x = MX + c * (L.lw + GAP), y = MY + r * (L.lh + GAP);
-        doc.addImage(data, 'PNG', x, y, L.lw, L.lh, 'lab-' + w.id, 'FAST');
+        var x = L.mx + c * (L.cellW + L.gap), y = L.my + r * (L.cellH + L.gap);
+        doc.addImage(data, 'PNG', x, y, L.cellW, L.cellH, 'lab-' + w.id, 'FAST');
       }
     }
-    doc.setDrawColor(200);
-    doc.setLineWidth(0.15);
-    doc.setLineDashPattern([1, 1], 0);
-    for (var k = 1; k < L.cols; k++) {
-      var gx = MX + k * L.lw + (k - 1) * GAP + GAP / 2;
-      doc.line(gx, 0, gx, A4H);
+    if (L.per > 1) {
+      doc.setDrawColor(200);
+      doc.setLineWidth(0.15);
+      doc.setLineDashPattern([1, 1], 0);
+      for (var k = 1; k < L.cols; k++) {
+        var gx = L.mx + k * L.cellW + (k - 1) * L.gap + L.gap / 2;
+        doc.line(gx, 0, gx, L.pageH);
+      }
+      for (var m2 = 1; m2 < L.rows; m2++) {
+        var gy = L.my + m2 * L.cellH + (m2 - 1) * L.gap + L.gap / 2;
+        doc.line(0, gy, L.pageW, gy);
+      }
+      doc.setLineDashPattern([], 0);
     }
-    for (var m = 1; m < L.rows; m++) {
-      var gy = MY + m * L.lh + (m - 1) * GAP + GAP / 2;
-      doc.line(0, gy, A4W, gy);
-    }
-    doc.setLineDashPattern([], 0);
   }
 
   function buildPdf(list) {
     var Ctor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-    var doc = new Ctor({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    var L = layout();
+    var fmt = L.custom ? [L.pageW, L.pageH] : 'a4';
+    var ori = L.custom ? (L.pageW > L.pageH ? 'landscape' : 'portrait') : 'portrait';
+    var doc = new Ctor({ unit: 'mm', format: fmt, orientation: ori, compress: true });
     var first = true;
     list.forEach(function (j) {
       var data = labelCanvas(j.w, logoImg).toDataURL('image/png');
       for (var p = 0; p < j.pages; p++) {
-        if (!first) doc.addPage('a4', 'portrait');
+        if (!first) doc.addPage(fmt, ori);
         first = false;
         drawPage(doc, j.w, data);
       }
@@ -745,10 +1111,33 @@
   });
   $('btnPrintCodes').addEventListener('click', printCodes);
 
-  $('btnColMinus').addEventListener('click', function () { setGrid(S.cols - 1, S.rows); });
-  $('btnColPlus').addEventListener('click', function () { setGrid(S.cols + 1, S.rows); });
-  $('btnRowMinus').addEventListener('click', function () { setGrid(S.cols, S.rows - 1); });
-  $('btnRowPlus').addEventListener('click', function () { setGrid(S.cols, S.rows + 1); });
+  function curCols() { return pageIsCustom() ? S.lcols : S.cols; }
+  function curRows() { return pageIsCustom() ? S.lrows : S.rows; }
+  $('btnColMinus').addEventListener('click', function () { setGrid(curCols() - 1, curRows()); });
+  $('btnColPlus').addEventListener('click', function () { setGrid(curCols() + 1, curRows()); });
+  $('btnRowMinus').addEventListener('click', function () { setGrid(curCols(), curRows() - 1); });
+  $('btnRowPlus').addEventListener('click', function () { setGrid(curCols(), curRows() + 1); });
+  $('segMode').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-page]');
+    if (b) setPage(b.getAttribute('data-page'));
+  });
+  $('inW').addEventListener('input', function () { setPageSize(this.value, S.ph_mm); });
+  $('inH').addEventListener('input', function () { setPageSize(S.pw_mm, this.value); });
+  $('segDpi').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-dpi]');
+    if (!b) return;
+    S.dpi = b.getAttribute('data-dpi') === '300' ? 300 : 203;
+    save();
+    renderGrid();
+  });
+  $('btnZpl').addEventListener('click', downloadZpl);
+  $('optDate').addEventListener('change', function () {
+    S.showDate = this.checked; save(); renderSheet(); renderBig();
+  });
+  $('dateFmt').addEventListener('change', function () {
+    S.dateFmt = DATE_FMTS.indexOf(this.value) >= 0 ? this.value : 'dd/mm/yyyy';
+    save(); renderSheet(); renderBig();
+  });
 
   $('btnScan').addEventListener('click', function () {
     if (stream) stopScan(); else startScan();
@@ -849,6 +1238,12 @@
     window.__demoJobs = function () { return jobs(); };
     window.__demoPages = function (obj) { S.pages = obj; save(); renderPages(); };
     window.__demoGrid = function (c, r) { setGrid(c, r); };
+    window.__demoMode = function (m) { setPage(m === 'label' || m === 'custom' ? 'custom' : 'a4'); };
+    window.__demoLabelSize = function (w, h) { setPage('custom'); setPageSize(w, h); };
+    window.__demoZpl = function () { return loadLogo().then(function (lg) {
+      return jobs().map(function (j) { return zplForWorker(j.w, lg); }).join('\n');
+    }); };
+    window.__demoDate = function (on, fmt) { S.showDate = !!on; if (fmt) S.dateFmt = fmt; renderGrid(); renderSheet(); renderBig(); };
     window.__demoLayout = layout;
   }
 

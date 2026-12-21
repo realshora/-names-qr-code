@@ -57,18 +57,46 @@
     <section class="screen" id="scPrint">
       <div class="card">
         <div class="card-head"><h2>الطباعة</h2><span class="muted" id="pagesTotal"></span></div>
-        <p class="hint">حدّد لكل عامل كام صفحة عايز تطبعها، وكل صفحة فيها <b id="printGridNote">20</b> لزقة. الشكل الحالي: <b id="printFmtLabel">QR</b>.</p>
-        <div class="grid-ctl">
-          <div class="gc">
-            <span class="gc-lbl">الأعمدة</span>
-            <div class="step"><button id="btnColMinus" aria-label="أقل">&minus;</button><b id="colVal">4</b><button id="btnColPlus" aria-label="أكتر">+</button></div>
+        <p class="hint">حدّد لكل عامل كام <span id="unitWord">صفحة</span> عايز تطبعها. الشكل الحالي: <b id="printFmtLabel">QR</b></p>
+        <div class="seg wide" id="segMode">
+          <button data-page="a4" class="is-on">ورق A4</button>
+          <button data-page="custom">مقاس مخصص (Zebra)</button>
+        </div>
+        <div id="a4GridBox" class="always">
+          <div class="grid-ctl">
+            <div class="gc">
+              <span class="gc-lbl">الأعمدة</span>
+              <div class="step"><button id="btnColMinus" aria-label="أقل">&minus;</button><b id="colVal">4</b><button id="btnColPlus" aria-label="أكتر">+</button></div>
+            </div>
+            <div class="gc">
+              <span class="gc-lbl">الصفوف</span>
+              <div class="step"><button id="btnRowMinus" aria-label="أقل">&minus;</button><b id="rowVal">5</b><button id="btnRowPlus" aria-label="أكتر">+</button></div>
+            </div>
           </div>
-          <div class="gc">
-            <span class="gc-lbl">الصفوف</span>
-            <div class="step"><button id="btnRowMinus" aria-label="أقل">&minus;</button><b id="rowVal">5</b><button id="btnRowPlus" aria-label="أكتر">+</button></div>
+        </div>
+        <div id="pageSizeBox" hidden>
+          <div class="grid-ctl">
+            <div class="gc">
+              <span class="gc-lbl">العرض (مم)</span>
+              <input class="num" id="inW" type="number" inputmode="decimal" min="20" max="104" step="1" value="50">
+            </div>
+            <div class="gc">
+              <span class="gc-lbl">الطول (مم)</span>
+              <input class="num" id="inH" type="number" inputmode="decimal" min="10" max="200" step="1" value="30">
+            </div>
+          </div>
+          <div class="grid-ctl">
+            <div class="gc wide-gc">
+              <span class="gc-lbl">دقة الطابعة (dpi)</span>
+              <div class="seg" id="segDpi">
+                <button data-dpi="203" class="is-on">203</button>
+                <button data-dpi="300">300</button>
+              </div>
+            </div>
           </div>
         </div>
         <p class="hint" id="gridHint">4 × 5 = 20 لزقة في الصفحة</p>
+        <p class="hint warn" id="gridWarn" hidden></p>
         <div class="prows" id="printRows"></div>
         <div class="row gap">
           <button class="ghost" id="btnPagesOne">صفحة لكل عامل</button>
@@ -79,7 +107,9 @@
       <button class="primary big" id="btnPdf">تحميل PDF</button>
       <button class="ghost big" id="btnShare">إرسال على واتساب</button>
       <button class="ghost big" id="btnBrowserPrint">طباعة من المتصفح</button>
-      <p class="hint center">الـPDF مقاس A4 حقيقي وبيتحمّل على الموبايل، تفتحه على الكمبيوتر وتطبعه زي ما هو.</p>
+      <button class="ghost big" id="btnZpl" hidden>تنزيل ملف ZPL للطابعة</button>
+      <p class="hint center" id="zplNote" hidden>ملف ZPL (Zebra ZD220) بيتبعت للطابعة من Zebra Setup Utilities → Direct Communication → Send file، والطابعة بترسم الـQR بـ^BQ والباركود الخطي بـ^BC بنفسها. المتصفح لوحده مش بيقدر يبعت بيانات خام للطابعة.</p>
+      <p class="hint center" id="printHint">في نافذة الطباعة: المقاس A4، الهوامش «بدون»، والمقياس 100%.</p>
     </section>
 
     <!-- ============ السكان ============ -->
@@ -117,6 +147,15 @@
       <div class="card">
         <div class="card-head"><h2>خيارات</h2></div>
         <label class="switch"><input type="checkbox" id="optShowName"><span>اطبع الاسم تحت الباركود كمان</span></label>
+        <label class="switch"><input type="checkbox" id="optDate"><span>اطبع تاريخ اليوم على اللزقة</span></label>
+        <div class="row gap" id="dateFmtRow">
+          <select id="dateFmt" class="sel" aria-label="شكل التاريخ">
+            <option value="dd/mm/yyyy">31/12/2026</option>
+            <option value="dd-mm-yyyy">31-12-2026</option>
+            <option value="yyyy-mm-dd">2026-12-31</option>
+            <option value="dd/mm/yy">31/12/26</option>
+          </select>
+        </div>
         <div class="row gap">
           <button class="ghost" id="btnBackup">حفظ نسخة احتياطية</button>
           <button class="ghost" id="btnRestore">استرجاع نسخة</button>

@@ -275,3 +275,35 @@ h1,h2{margin:0;font-weight:800}
   .codes-print th{background:#f2f2f2}
 }
 .result-card::before{content:none}
+
+/* ---------- sticker (label printer) ---------- */
+.sheet.sticker{border-radius:2mm;box-shadow:0 18px 40px rgba(0,0,0,.45);outline:1px dashed rgba(0,0,0,.25);outline-offset:0}
+.sheet.sticker .label{padding:0}
+.label .dt{font-family:Tajawal,monospace;font-weight:500;font-size:2.6mm;letter-spacing:.2mm;line-height:1;color:#333;white-space:nowrap}
+.sheet .label .dt{font-size:var(--datefs,2.6mm)}
+.seg.wide{width:100%;margin:12px 0 4px}
+.seg.wide button{flex:1}
+.sel{appearance:none;-webkit-appearance:none;text-align:center;background:rgba(0,0,0,.32) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3E9DD' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>") no-repeat left 10px center/14px 14px;
+  border:var(--hair);color:var(--cream);font:inherit;font-weight:700;font-size:13px;border-radius:12px;padding:9px 30px;cursor:pointer}
+.num{width:100%;text-align:center;background:rgba(0,0,0,.32);border:var(--hair);color:var(--cream);
+  font:inherit;font-weight:800;font-size:15px;border-radius:12px;padding:8px 6px;-moz-appearance:textfield}
+.num::-webkit-outer-spin-button,.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.gc.wide-gc{flex-direction:row;justify-content:space-between;align-items:center;width:100%}
+
+/* ---------- desktop / installed app ---------- */
+@media (min-width:900px){
+  body{padding-bottom:130px;background-attachment:scroll,fixed,fixed,fixed}
+  .app{max-width:1060px;padding:0 28px}
+  .screen.is-active{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  #scHome.is-active > .card:nth-child(3){grid-column:1/-1}
+  #scPrint.is-active,#scCodes.is-active{display:block;max-width:780px;margin:0 auto}
+  .topbar .pill{max-width:none}
+  .tabbar{max-width:560px}
+  .sheet-scroll{padding:12px}
+  .big-label{padding:6mm}
+}
+@media (min-width:1280px){
+  .app{max-width:1180px}
+}
+.hint.warn{color:#FFC98A;background:rgba(255,160,80,.10);border:1px solid rgba(255,170,90,.35);
+  border-radius:12px;padding:8px 10px;margin-top:6px;font-size:12px}
