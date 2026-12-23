@@ -228,7 +228,7 @@
         page: S.page, pw_mm: S.pw_mm, ph_mm: S.ph_mm, dpi: S.dpi, showDate: S.showDate, dateFmt: S.dateFmt,
         per: S.per, perA4: S.perA4, perL: S.perL,
         showQr: S.showQr, showC128: S.showC128, showCode: S.showCode, showLogo: S.showLogo, nameOnV2: S.nameOnV2,
-        mx_mm: S.mx_mm, gap_mm: S.gap_mm
+        mx_mm: S.mx_mm, gap_mm: S.gap_mm, qrStyle: S.qrStyle
       }));
     } catch (e) {
       alert('المساحة في المتصفح امتلت — قلّل عدد الصور أو خد نسخة احتياطية.');
