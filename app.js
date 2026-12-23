@@ -299,8 +299,8 @@
       : { plate: '#F7EFE1', ink: '#3F1E00', disc: '#FBF6EE' };
   }
   function ornGeom(n) {
-    var S0 = 1000, plateR = 0.448 * S0, quiet = 4, span = n + quiet * 2;
-    var m = (plateR * 0.985 * 2) / (span * Math.SQRT2);
+    var S0 = 1000, plateR = 0.478 * S0, quiet = 2, span = n + quiet * 2;
+    var m = (plateR * 1.02 * 2) / (span * Math.SQRT2);
     return { S: S0, cx: S0 / 2, cy: S0 / 2, plateR: plateR, quiet: quiet, m: m, w: span * m };
   }
   function ornLobePath(cx, cy, R, steps) {
@@ -342,7 +342,7 @@
       rects += '<rect x="' + (x - e).toFixed(3) + '" y="' + (y - e).toFixed(3) + '" width="' + (ww + 2 * e).toFixed(3) +
         '" height="' + (hh + 2 * e).toFixed(3) + '" rx="' + rx.toFixed(3) + '" fill="' + pal.ink + '"/>';
     });
-    var ls = 0.22 * G.w, lw = ls, lh = ls * 326 / 440, pr = ls * 0.68;
+    var pr = 0.24 * G.w * 0.68, lw = 1.90 * pr, lh = lw * 326 / 440;
     return '<svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">' +
       '<path d="' + d + '" fill="' + pal.plate + '" stroke="' + ORN_BROWN + '" stroke-width="6"/>' +
       '<path d="' + d2 + '" fill="none" stroke="' + ORN_GOLD + '" stroke-width="3"/>' +
@@ -394,7 +394,7 @@
     });
     ctx.restore();
 
-    var ls = 0.22 * G.w, lw = ls, lh = ls * 326 / 440, pr = ls * 0.68;
+    var pr = 0.24 * G.w * 0.68, lw = 1.90 * pr, lh = lw * 326 / 440;
     ctx.beginPath(); ctx.arc(G.cx, G.cy, pr, 0, Math.PI * 2);
     ctx.fillStyle = pal.disc; ctx.fill();
     ctx.lineWidth = 3.5; ctx.strokeStyle = ORN_GOLD; ctx.stroke();
