@@ -1,5 +1,5 @@
 /* QR CODE العمال — التوحيد إيجيبت : service worker */
-const CACHE = 'twh-qrcode-v26';
+const CACHE = 'twh-qrcode-v27';
 const SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const SHELL = [
   './lib/jspdf.umd.min.js',
   './assets/bg.jpg',
   './assets/logo-emblem.png',
+  './assets/logo-emblem-light.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-180.png',
