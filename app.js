@@ -96,9 +96,11 @@
       gapLbl: 1.6 * f, padY: 0.6 * f, padX: 0.4 * f
     };
 
+    var logoRow = !!S.showLogo && !ornOn();
+    L.logoRow = logoRow;
     function contentH() {
       var t = 0, n = 0;
-      if (S.showLogo) { t += L.logoH; n++; }
+      if (logoRow) { t += L.logoH; n++; }
       if (S.showQr) { t += L.qr; n++; }
       if (S.showC128) { t += L.barsH; n++; }
       if (S.showC128 && S.showCode) { t += L.codeFs * 1.2; n++; }
@@ -124,7 +126,7 @@
       var kg = room / need;
       if (S.showQr) kg = Math.min(kg, (cellW - 1) / L.qr);
       if (S.showC128) kg = Math.min(kg, (cellW - 1) / L.barsW);
-      if (S.showLogo) kg = Math.min(kg, (cellW * 0.66) / L.logoH);
+      if (logoRow) kg = Math.min(kg, (cellW * 0.66) / L.logoH);
       kg = Math.min(kg, 2.8);
       if (kg > 1.001) scaleAll(kg, 1.45);
       L.fit = kg > 1.001 ? kg : 1;
@@ -157,7 +159,7 @@
   function blankState() {
     return { workers: [], selected: null, fmt: 'qr', showName: true, hist: [], pages: {}, per: 20, cols: 4, rows: 5, lcols: 1, lrows: 1,
       page: 'a4', pw_mm: 50, ph_mm: 30, dpi: 203, showDate: true, dateFmt: 'dd/mm/yyyy',
-      showQr: true, showC128: false, showCode: true, showLogo: true, mx_mm: null, gap_mm: null };
+      showQr: true, showC128: false, showCode: true, showLogo: true, qrStyle: 'classic', mx_mm: null, gap_mm: null };
   }
 
   function load() {
@@ -202,6 +204,7 @@
     if (!st.showQr && !st.showC128) st.showQr = true;
     st.showCode = st.showCode === undefined ? true : !!st.showCode;
     st.showLogo = st.showLogo === undefined ? true : !!st.showLogo;
+    st.qrStyle = ['classic', 'orn1', 'orn2'].indexOf(st.qrStyle) >= 0 ? st.qrStyle : 'classic';
     st.mx_mm = st.mx_mm == null ? null : mmNum(st.mx_mm, 0, 20, 8);
     st.gap_mm = st.gap_mm == null ? null : mmNum(st.gap_mm, 0, 12, 3);
     st.hist = Array.isArray(st.hist) ? st.hist.slice(0, 12) : [];
@@ -243,8 +246,10 @@
   }
 
   /* ---------- codes ---------- */
-  function qrData(text) {
-    var qr = qrcode(0, 'Q');
+  function qrData(text) { return qrDataAt(text, 'Q'); }
+
+  function qrDataAt(text, ec) {
+    var qr = qrcode(0, ec || 'Q');
     if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
       qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
     }
@@ -254,6 +259,7 @@
   }
 
   function qrSvg(text) {
+    if (ornOn()) return ornSvg(text);
     var qr = qrData(text);
     var n = qr.getModuleCount(), q = 4, total = n + q * 2, d = '';
     for (var r = 0; r < n; r++) {
@@ -280,12 +286,124 @@
       (L.custom ? '0.6mm 0.4mm' : L.padY.toFixed(2) + 'mm ' + L.padX.toFixed(2) + 'mm');
   }
 
+
+  /* ---------- الستايل المزخرف (فسيفسا) ---------- */
+  var ORN_GOLD = '#B08048', ORN_BROWN = '#785030';
+
+  function ornPal() {
+    return S.qrStyle === 'orn2'
+      ? { plate: '#4A2200', ink: '#FBF6EE', disc: '#FBF6EE' }
+      : { plate: '#F7EFE1', ink: '#3F1E00', disc: '#FBF6EE' };
+  }
+  function ornGeom(n) {
+    var S0 = 1000, plateR = 0.448 * S0, quiet = 4, span = n + quiet * 2;
+    var m = (plateR * 0.985 * 2) / (span * Math.SQRT2);
+    return { S: S0, cx: S0 / 2, cy: S0 / 2, plateR: plateR, quiet: quiet, m: m, w: span * m };
+  }
+  function ornLobePath(cx, cy, R, steps) {
+    var pts = [], i, t, r;
+    for (i = 0; i < steps; i++) {
+      t = 2 * Math.PI * i / steps;
+      r = R * (1 + 0.055 * Math.cos(8 * t));
+      pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+    }
+    return pts;
+  }
+  function ornRuns(qr) {
+    var n = qr.getModuleCount(), out = [], r, c, c0;
+    for (r = 0; r < n; r++) {
+      c = 0;
+      while (c < n) {
+        if (qr.isDark(r, c)) {
+          c0 = c;
+          while (c < n && qr.isDark(r, c)) c++;
+          out.push([r, c0, c - c0]);
+        } else c++;
+      }
+    }
+    return out;
+  }
+  function ornSvg(text) {
+    var qr = qrDataAt(text, 'H'), n = qr.getModuleCount();
+    var G = ornGeom(n), pal = ornPal(), runs = ornRuns(qr);
+    var e = 0.014 * G.m, rx = 0.25 * G.m;
+    var p = ornLobePath(G.cx, G.cy, G.plateR, 240), d = 'M' + p[0][0].toFixed(2) + ' ' + p[0][1].toFixed(2);
+    for (var i = 1; i < p.length; i++) d += 'L' + p[i][0].toFixed(2) + ' ' + p[i][1].toFixed(2);
+    d += 'Z';
+    var p2 = ornLobePath(G.cx, G.cy, G.plateR * 0.955, 240), d2 = 'M' + p2[0][0].toFixed(2) + ' ' + p2[0][1].toFixed(2);
+    for (var j = 1; j < p2.length; j++) d2 += 'L' + p2[j][0].toFixed(2) + ' ' + p2[j][1].toFixed(2);
+    d2 += 'Z';
+    var rects = '';
+    runs.forEach(function (r) {
+      var x = (r[1] + G.quiet) * G.m, y = (r[0] + G.quiet) * G.m, ww = r[2] * G.m, hh = G.m;
+      rects += '<rect x="' + (x - e).toFixed(3) + '" y="' + (y - e).toFixed(3) + '" width="' + (ww + 2 * e).toFixed(3) +
+        '" height="' + (hh + 2 * e).toFixed(3) + '" rx="' + rx.toFixed(3) + '" fill="' + pal.ink + '"/>';
+    });
+    var ls = 0.22 * G.w, lw = ls, lh = ls * 326 / 440, pr = ls * 0.68;
+    return '<svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="' + d + '" fill="' + pal.plate + '" stroke="' + ORN_BROWN + '" stroke-width="6"/>' +
+      '<path d="' + d2 + '" fill="none" stroke="' + ORN_GOLD + '" stroke-width="3"/>' +
+      '<g transform="translate(' + G.cx + ' ' + G.cy + ') rotate(45) translate(' + (-G.w / 2).toFixed(3) + ' ' + (-G.w / 2).toFixed(3) + ')">' + rects + '</g>' +
+      '<circle cx="' + G.cx + '" cy="' + G.cy + '" r="' + pr.toFixed(2) + '" fill="' + pal.disc + '"/>' +
+      '<circle cx="' + G.cx + '" cy="' + G.cy + '" r="' + pr.toFixed(2) + '" fill="none" stroke="' + ORN_GOLD + '" stroke-width="3.5"/>' +
+      '<image href="assets/logo-emblem.png" x="' + (G.cx - lw / 2).toFixed(2) + '" y="' + (G.cy - lh / 2).toFixed(2) +
+      '" width="' + lw.toFixed(2) + '" height="' + lh.toFixed(2) + '" preserveAspectRatio="xMidYMid meet"/>' +
+      '</svg>';
+  }
+  function ornRoundRect(ctx, x, y, w, h, r) {
+    if (r < 0.001) { ctx.rect(x, y, w, h); return; }
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  /* بيرسم في مربع 1000×1000 — اللي بينده يعمل transform للمقاس المطلوب */
+  function ornCanvas(ctx, text, logo) {
+    var qr = qrDataAt(text, 'H'), n = qr.getModuleCount();
+    var G = ornGeom(n), pal = ornPal(), runs = ornRuns(qr);
+    var e = 0.014 * G.m, rx = 0.25 * G.m;
+    ctx.save();
+    ctx.beginPath();
+    ornLobePath(G.cx, G.cy, G.plateR, 160).forEach(function (pt, i) {
+      if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+    });
+    ctx.closePath();
+    ctx.fillStyle = pal.plate; ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = ORN_BROWN; ctx.stroke();
+    ctx.beginPath();
+    ornLobePath(G.cx, G.cy, G.plateR * 0.955, 160).forEach(function (pt, i) {
+      if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+    });
+    ctx.closePath();
+    ctx.lineWidth = 3; ctx.strokeStyle = ORN_GOLD; ctx.stroke();
+
+    ctx.translate(G.cx, G.cy);
+    ctx.rotate(Math.PI / 4);
+    ctx.translate(-G.w / 2, -G.w / 2);
+    ctx.fillStyle = pal.ink;
+    runs.forEach(function (r) {
+      var x = (r[1] + G.quiet) * G.m, y = (r[0] + G.quiet) * G.m, ww = r[2] * G.m, hh = G.m;
+      ctx.beginPath();
+      ornRoundRect(ctx, x - e, y - e, ww + 2 * e, hh + 2 * e, rx);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    var ls = 0.22 * G.w, lw = ls, lh = ls * 326 / 440, pr = ls * 0.68;
+    ctx.beginPath(); ctx.arc(G.cx, G.cy, pr, 0, Math.PI * 2);
+    ctx.fillStyle = pal.disc; ctx.fill();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = ORN_GOLD; ctx.stroke();
+    if (logo) ctx.drawImage(logo, G.cx - lw / 2, G.cy - lh / 2, lw, lh);
+  }
+
   function labelHTML(w) {
     var art = '';
     if (S.showQr) art += '<div class="qr">' + qrSvg(w.name) + '</div>';
     if (S.showC128) art += '<div class="bars">' + Code128.svg(w.code || 'W-000') + '</div>';
     return '<div class="label">' +
-      (S.showLogo ? '<img class="lg" src="assets/logo-emblem.png" alt="">' : '') +
+      (S.showLogo && !ornOn() ? '<img class="lg" src="assets/logo-emblem.png" alt="">' : '') +
       art +
       (S.showC128 && S.showCode ? '<div class="code">' + esc(w.code) + '</div>' : '') +
       (S.showName ? '<div class="nm">' + esc(w.name) + '</div>' : '') +
@@ -371,6 +489,7 @@
     if ($('optDate2')) $('optDate2').checked = !!S.showDate;
     if ($('dateFmt')) $('dateFmt').value = S.dateFmt;
     if ($('dateFmt2')) $('dateFmt2').value = S.dateFmt;
+    if ($('qrStyle')) $('qrStyle').value = S.qrStyle;
     if ($('dateFmtRow')) $('dateFmtRow').hidden = !S.showDate;
     if ($('dateFmtRow2')) $('dateFmtRow2').hidden = !S.showDate;
     if ($('inMargin')) $('inMargin').value = S.mx_mm == null ? '' : S.mx_mm;
@@ -715,9 +834,9 @@
     if (S.showDate) lines.push({ kind: 'date', size: Math.max(11, Math.round(H * 0.085)) });
     var textH = lines.reduce(function (acc, l) { return acc + l.size + 2; }, 0) + (lines.length ? gap : 0);
 
-    var logoH = S.showLogo ? Math.max(6, Math.round(H * 0.15)) : 0;
+    var logoH = (S.showLogo && !ornOn()) ? Math.max(6, Math.round(H * 0.15)) : 0;
     var nSym = (hasQr ? 1 : 0) + (hasBars ? 1 : 0);
-    var availSym = H - 2 * padY - textH - (S.showLogo ? logoH + gap : 0) - nSym * gap;
+    var availSym = H - 2 * padY - textH - (logoH ? logoH + gap : 0) - nSym * gap;
 
     var qr = null, module = 0, bits = null, barMod = 0, symH = 0, barsH = 0, symW = 0;
     var qrSide = 0, barsWant = 0;
@@ -742,7 +861,7 @@
     }
 
     function total() {
-      var t = textH + (S.showLogo ? logoH + gap : 0) + nSym * gap;
+      var t = textH + (logoH ? logoH + gap : 0) + nSym * gap;
       if (hasQr) t += symH;
       if (hasBars) t += barsH;
       return t;
@@ -777,15 +896,23 @@
     ctx.imageSmoothingEnabled = false;
     var y = P.y0;
 
-    if (S.showLogo && logo) {
+    if (P.logoH > 0 && logo) {
       var lw = Math.min(Math.round(P.availW * 0.42), Math.round(logo.width * (P.logoH / logo.height)));
       var lh = Math.round(lw * logo.height / logo.width);
       if (lh > P.logoH) { lh = P.logoH; lw = Math.round(lh * logo.width / logo.height); }
       ctx.drawImage(logo, P.cx - Math.round(lw / 2), y + Math.round((P.logoH - lh) / 2), lw, lh);
     }
-    if (S.showLogo) y += P.logoH + P.gap;
+    if (P.logoH > 0) y += P.logoH + P.gap;
 
-    if (P.hasQr) {
+    if (P.hasQr && ornOn()) {
+      var side = Math.min(P.symH, P.availW);
+      ctx.save();
+      ctx.translate(P.cx - side / 2, y);
+      ctx.scale(side / 1000, side / 1000);
+      ornCanvas(ctx, w.name, logo);
+      ctx.restore();
+      y += P.symH + P.gap;
+    } else if (P.hasQr) {
       var n = P.qr.getModuleCount(), quiet = 4;
       var x0 = P.cx - Math.round(P.symH / 2);
       ctx.fillStyle = '#000';
@@ -841,7 +968,7 @@
     var cx = L.cellW / 2;
 
     var blocks = [];
-    if (S.showLogo) blocks.push(['logo', L.logoH]);
+    if (L.logoRow) blocks.push(['logo', L.logoH]);
     if (S.showQr) blocks.push(['gap', L.gapLbl], ['qr', L.qr]);
     if (S.showC128) blocks.push(['gap', L.gapLbl], ['bars', L.barsH]);
     if (S.showC128 && S.showCode) blocks.push(['gap', L.gapLbl * 0.8], ['code', L.codeFs * 1.2]);
@@ -866,6 +993,12 @@
           if (lh > h) { lh = h; lw = lh * logo.width / logo.height; }
           ctx.drawImage(logo, cx - lw / 2, y + (h - lh) / 2, lw, lh);
         }
+      } else if (kind === 'qr' && ornOn()) {
+        ctx.save();
+        ctx.translate(cx - h / 2, y);
+        ctx.scale(h / 1000, h / 1000);
+        ornCanvas(ctx, w.name, logo);
+        ctx.restore();
       } else if (kind === 'qr') {
         var qr = qrData(w.name), n = qr.getModuleCount(), quiet = 3;
         var tot = n + quiet * 2, m = h / tot;
@@ -1317,6 +1450,12 @@
   bindToggle('optShowName2', 'showName');
   bindToggle('optDate', 'showDate');
   bindToggle('optDate2', 'showDate');
+
+  if ($('qrStyle')) $('qrStyle').addEventListener('change', function () {
+    S.qrStyle = ['classic', 'orn1', 'orn2'].indexOf(this.value) >= 0 ? this.value : 'classic';
+    save();
+    refreshAll();
+  });
 
   ['dateFmt', 'dateFmt2'].forEach(function (id) {
     var el = $(id);
