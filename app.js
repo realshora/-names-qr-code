@@ -67,6 +67,9 @@
     return { c: best.c, r: best.r };
   }
 
+  /* ستايل الكود المزخرف: بيستخدم اللوجو جوه الكود، فبياخد مكان سطر اللوجو */
+  function ornOn() { return !!S.showQr && (S.qrStyle === 'orn1' || S.qrStyle === 'orn2'); }
+
   function layout() {
     var p = pageDims();
     var per = clampInt(S.per, 1, 200, p.custom ? 1 : 20);
