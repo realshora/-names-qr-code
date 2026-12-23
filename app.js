@@ -296,7 +296,7 @@
   function ornPal() {
     return S.qrStyle === 'orn2'
       ? { plate: '#4A2200', ink: '#FBF6EE', logo: 'assets/logo-emblem-light.png', halo: 'assets/logo-halo-dark.png' }
-      : { plate: '#F7EFE1', ink: '#3F1E00', logo: 'assets/logo-emblem.png', halo: 'assets/logo-halo-light.png' };
+      : { plate: '#F7EFE1', ink: '#3F1E00', logo: 'assets/logo-emblem-orn.png', halo: 'assets/logo-halo-light.png' };
   }
   function ornGeom(n) {
     var S0 = 1000, plateR = 0.478 * S0, quiet = 2, span = n + quiet * 2;
