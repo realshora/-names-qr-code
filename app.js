@@ -295,8 +295,8 @@
 
   function ornPal() {
     return S.qrStyle === 'orn2'
-      ? { plate: '#4A2200', ink: '#FBF6EE', disc: '#FBF6EE', logo: 'assets/logo-emblem-light.png' }
-      : { plate: '#F7EFE1', ink: '#3F1E00', disc: '#FBF6EE', logo: 'assets/logo-emblem.png' };
+      ? { plate: '#4A2200', ink: '#FBF6EE', logo: 'assets/logo-emblem-light.png', halo: 'assets/logo-halo-dark.png' }
+      : { plate: '#F7EFE1', ink: '#3F1E00', logo: 'assets/logo-emblem.png', halo: 'assets/logo-halo-light.png' };
   }
   function ornGeom(n) {
     var S0 = 1000, plateR = 0.478 * S0, quiet = 2, span = n + quiet * 2;
@@ -342,12 +342,12 @@
       rects += '<rect x="' + (x - e).toFixed(3) + '" y="' + (y - e).toFixed(3) + '" width="' + (ww + 2 * e).toFixed(3) +
         '" height="' + (hh + 2 * e).toFixed(3) + '" rx="' + rx.toFixed(3) + '" fill="' + pal.ink + '"/>';
     });
-    var pr = 0.25 * G.w * 0.68, lw = 1.90 * pr, lh = lw * 326 / 440, pad = 0.35 * G.m;
+    var pr = 0.25 * G.w * 0.68, lw = 1.90 * pr, lh = lw * 326 / 440, hw = lw * 476 / 440, hh = lh * 362 / 326;
     return '<svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">' +
       '<path d="' + d + '" fill="' + pal.plate + '" stroke="' + ORN_BROWN + '" stroke-width="6"/>' +
       '<path d="' + d2 + '" fill="none" stroke="' + ORN_GOLD + '" stroke-width="3"/>' +
       '<g transform="translate(' + G.cx + ' ' + G.cy + ') rotate(45) translate(' + (-G.w / 2).toFixed(3) + ' ' + (-G.w / 2).toFixed(3) + ')">' + rects + '</g>' +
-      '<ellipse cx="' + G.cx + '" cy="' + G.cy + '" rx="' + (lw / 2 + pad).toFixed(2) + '" ry="' + (lh / 2 + pad).toFixed(2) + '" fill="' + pal.plate + '"/>' +
+      '<image href="' + pal.halo + '" x="' + (G.cx - hw / 2).toFixed(2) + '" y="' + (G.cy - hh / 2).toFixed(2) + '" width="' + hw.toFixed(2) + '" height="' + hh.toFixed(2) + '"/>' +
       '<image href="' + pal.logo + '" x="' + (G.cx - lw / 2).toFixed(2) + '" y="' + (G.cy - lh / 2).toFixed(2) +
       '" width="' + lw.toFixed(2) + '" height="' + lh.toFixed(2) + '" preserveAspectRatio="xMidYMid meet"/>' +
       '</svg>';
@@ -393,10 +393,11 @@
     });
     ctx.restore();
 
-    var pr = 0.25 * G.w * 0.68, lw = 1.90 * pr, lh = lw * 326 / 440, pad = 0.35 * G.m;
-    ctx.beginPath(); ctx.ellipse(G.cx, G.cy, lw / 2 + pad, lh / 2 + pad, 0, 0, Math.PI * 2);
-    ctx.fillStyle = pal.plate; ctx.fill();
-    var lg = (S.qrStyle === 'orn2' && logoLightImg) ? logoLightImg : logo;
+    var pr = 0.25 * G.w * 0.68, lw = 1.90 * pr, lh = lw * 326 / 440, hw = lw * 476 / 440, hh = lh * 362 / 326;
+    var dark = S.qrStyle === 'orn2';
+    var lg = (dark && logoLightImg) ? logoLightImg : logo;
+    var hg = dark ? haloDarkImg : haloLightImg;
+    if (hg) ctx.drawImage(hg, G.cx - hw / 2, G.cy - hh / 2, hw, hh);
     if (lg) ctx.drawImage(lg, G.cx - lw / 2, G.cy - lh / 2, lw, lh);
   }
 
@@ -806,23 +807,29 @@
   }
 
   /* ---- label image for the PDF (300 dpi, drawn in mm) ---- */
-  var logoImg = null, logoLightImg = null;
+  var logoImg = null, logoLightImg = null, haloLightImg = null, haloDarkImg = null;
 
   function loadLogo() {
     if (logoImg) return Promise.resolve(logoImg);
     return new Promise(function (res) {
-      var img = new Image(), lite = new Image(), left = 2;
+      var img = new Image(), lite = new Image(), hl = new Image(), hd = new Image(), left = 4;
       function fin() {
         left--;
         if (left > 0) return;
         logoImg = img;
         logoLightImg = lite.naturalWidth ? lite : null;
+        haloLightImg = hl.naturalWidth ? hl : null;
+        haloDarkImg = hd.naturalWidth ? hd : null;
         res(img);
       }
       img.onload = fin; img.onerror = fin;
       lite.onload = fin; lite.onerror = fin;
+      hl.onload = fin; hl.onerror = fin;
+      hd.onload = fin; hd.onerror = fin;
       img.src = 'assets/logo-emblem.png';
       lite.src = 'assets/logo-emblem-light.png';
+      hl.src = 'assets/logo-halo-light.png';
+      hd.src = 'assets/logo-halo-dark.png';
     });
   }
 
