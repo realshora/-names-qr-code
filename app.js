@@ -82,7 +82,12 @@
     var cellH = (usableH - (rows - 1) * g) / rows;
     var f = Math.min(cellW / REF_W, cellH / REF_H);
     var both = S.showQr && S.showC128;
-    var qr0 = Math.min(29 * f, cellW - 1.2, cellH - 1.2);
+    /* الستايل المزخرف: نسيب فراغ أبيض حوالين البلاطة عشان الإطار يبان كامل ومايلامسش اللزقة اللي جنبه */
+    var gut = (S.showQr && (S.qrStyle === 'orn1' || S.qrStyle === 'orn2'))
+      ? Math.min(2.6, Math.max(1.2, 0.055 * Math.min(cellW, cellH))) : 0;
+    var wcap = gut ? cellW - 2 * gut : cellW - 1.2;
+    var hcap = gut ? cellH - 2 * gut : cellH - 1.2;
+    var qr0 = Math.min(29 * f, wcap, hcap);
     var barsH0 = Math.min(10 * f, cellH / 3);
     var L = {
       both: both, per: per,
@@ -96,7 +101,7 @@
       codeFs: Math.max(1.8, 3.2 * f),
       nameFs: Math.max(1.8, 3.8 * f),
       dateFs: Math.max(1.7, 2.9 * f),
-      gapLbl: 1.6 * f, padY: 0.6 * f, padX: 0.4 * f
+      gapLbl: 1.6 * f, padY: 0.6 * f, padX: 0.4 * f, gut: gut
     };
 
     var logoRow = !!S.showLogo && !ornOn();
@@ -117,7 +122,7 @@
       var fk = fontCap ? Math.min(k, fontCap) : k;
       L.codeFs *= fk; L.nameFs *= fk; L.dateFs *= fk;
     }
-    var room = Math.max(2, cellH - 0.4);
+    var room = Math.max(2, cellH - 0.4 - 2 * L.gut);
     var need = contentH();
     if (need > room) {
       scaleAll(room / need, 1);
@@ -127,7 +132,7 @@
       L.fit = room / need;
     } else if (need > 0) {
       var kg = room / need;
-      if (S.showQr) kg = Math.min(kg, (cellW - 1) / L.qr);
+      if (S.showQr) kg = Math.min(kg, (L.gut ? cellW - 2 * L.gut : cellW - 1) / L.qr);
       if (S.showC128) kg = Math.min(kg, (cellW - 1) / L.barsW);
       if (logoRow) kg = Math.min(kg, (cellW * 0.66) / L.logoH);
       kg = Math.min(kg, 2.8);
@@ -299,7 +304,7 @@
       : { plate: '#F7EFE1', ink: '#3F1E00', logo: 'assets/logo-emblem-orn.png', halo: 'assets/logo-halo-light.png' };
   }
   function ornGeom(n) {
-    var S0 = 1000, plateR = 0.478 * S0, quiet = 2, span = n + quiet * 2;
+    var S0 = 1000, plateR = 0.466 * S0, quiet = 2, span = n + quiet * 2;
     var m = (plateR * 1.02 * 2) / (span * Math.SQRT2);
     return { S: S0, cx: S0 / 2, cy: S0 / 2, plateR: plateR, quiet: quiet, m: m, w: span * m };
   }
@@ -993,7 +998,7 @@
     if (S.showDate) blocks.push(['gap', L.gapLbl * 0.7], ['date', L.dateFs * 1.15]);
 
     var total = blocks.reduce(function (acc, b) { return acc + b[1]; }, 0);
-    var avail = Math.max(2, L.cellH - 0.6);
+    var avail = Math.max(2, L.cellH - 0.6 - 2 * (L.gut || 0));
     var k = total > avail ? avail / total : 1;
     if (k < 1) {
       blocks = blocks.map(function (b) { return [b[0], b[1] * k]; });
