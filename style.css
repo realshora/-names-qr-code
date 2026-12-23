@@ -110,7 +110,10 @@ h1,h2{margin:0;font-weight:800}
 .label .bars{width:36mm;height:10mm}
 .label .code{font-family:Tajawal,monospace;font-weight:700;font-size:2.9mm;letter-spacing:.3mm;line-height:1;color:#111}
 .label .nm{font-family:Tajawal,sans-serif;font-weight:700;font-size:2.9mm;line-height:1.1;color:#111;
-  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  /* الحروف المنقوطة (ش ث ض غ خ ق ف ن ت ب ي) نقطها بتطلع فوق الصندوق، وoverflow:hidden كان بيقصّ النقطة العليا.
+     الـpadding بيكبّر منطقة القص لفوق ولتحت، والـmargin السالب بيرجّع التخطيط زي ما هو. */
+  padding:.3em 0;margin:-.3em 0}
 
 /* ---------- sheet ---------- */
 .sheet-scroll{overflow:hidden;border-radius:16px;background:rgba(255,255,255,.06);border:var(--hair);padding:6px}
